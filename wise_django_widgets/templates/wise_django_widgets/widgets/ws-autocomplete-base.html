@@ -1,0 +1,88 @@
+<div
+    class="ws-autocomplete {{ widget.css_prefix }}"
+    x-data="{% block component %}wsAutocompleteInput{% endblock %}"
+    x-id="['ws-autocomplete-listbox', 'ws-autocomplete-option']"
+    data-api-url="{{ widget.api_url }}"
+    data-page-size="{{ widget.page_size }}"
+    @click.outside="closeDropdown()"
+    @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) closeDropdown()"
+    @keydown.escape="onEscape($event)"
+    @reset.document="if ($event.target === $refs.input.form) $nextTick(() => restoreValue())"
+>
+    {% block submitted_field %}{% endblock %}
+    <div class="ws-autocomplete__control {{ widget.css_prefix }}__control">
+        <input
+            type="{{ widget.type }}"
+            {% block display_value %}
+                name="{{ widget.name }}"
+                {% if widget.value != None %}value="{{ widget.value|stringformat:'s' }}"{% endif %}
+            {% endblock %}
+            {% include "django/forms/widgets/attrs.html" %}
+            x-ref="input"
+            :role="'combobox'"
+            :aria-autocomplete="'list'"
+            :aria-controls="$id('ws-autocomplete-listbox')"
+            :aria-expanded="isOpen ? 'true' : 'false'"
+            :aria-activedescendant="activeOptionId"
+            @input="onQueryInput($event)"
+            @compositionend="onQueryInput($event)"
+            @focus="openDropdown()"
+            @click="openDropdown()"
+            @keydown.down="onArrow($event, 1)"
+            @keydown.up="onArrow($event, -1)"
+            @keydown.enter="onEnter($event)"
+        >
+        <button
+            type="button"
+            class="ws-autocomplete__clear {{ widget.css_prefix }}__clear"
+            x-show="(query || selected) && canSuggest()"
+            x-cloak
+            @click="clearSelection()"
+            aria-label="{% block clear_label %}Clear value{% endblock %}"
+        ><span aria-hidden="true">&times;</span></button>
+        <span class="ws-autocomplete__chevron {{ widget.css_prefix }}__chevron" :class="{ 'ws-autocomplete__chevron--open {{ widget.css_prefix }}__chevron--open': isOpen }" x-cloak aria-hidden="true"></span>
+    </div>
+
+    <div class="ws-autocomplete__panel {{ widget.css_prefix }}__panel" x-show="isOpen" x-cloak x-ref="panel" @scroll.passive="onScroll($event)">
+        <ul
+            class="ws-autocomplete__listbox {{ widget.css_prefix }}__listbox"
+            role="listbox"
+            aria-label="Suggestions"
+            :id="$id('ws-autocomplete-listbox')"
+            :aria-busy="loading ? 'true' : 'false'"
+        >
+            <template x-for="(item, index) in items" :key="item.id">
+                <li
+                    role="option"
+                    :id="optionId(index)"
+                    :aria-selected="isSelected(item) ? 'true' : 'false'"
+                    class="ws-autocomplete__option {{ widget.css_prefix }}__option"
+                    :class="{ 'ws-autocomplete__option--active {{ widget.css_prefix }}__option--active': index === activeIndex }"
+                    @mousedown.prevent
+                    @click="selectOption(item)"
+                    @mouseenter="activeIndex = index"
+                >
+                    <span class="ws-autocomplete__option-main {{ widget.css_prefix }}__option-main">
+                        <template x-if="item.flag_url">
+                            <img class="ws-autocomplete__option-flag {{ widget.css_prefix }}__option-flag" :src="item.flag_url" alt="" width="24" height="16" loading="lazy" @error="$el.hidden = true">
+                        </template>
+                        <span class="ws-autocomplete__option-label {{ widget.css_prefix }}__option-label" x-text="item.label"></span>
+                    </span>
+                    <span class="ws-autocomplete__option-meta {{ widget.css_prefix }}__option-meta" x-text="[item.code, item.region].filter(Boolean).join(' · ')"></span>
+                </li>
+            </template>
+        </ul>
+        <p class="ws-autocomplete__status {{ widget.css_prefix }}__status" x-show="loading && !items.length" role="status">Loading suggestions…</p>
+        <p class="ws-autocomplete__status {{ widget.css_prefix }}__status" x-show="!loading && !error && !items.length" role="status" x-text="emptyMessage"></p>
+        <p class="ws-autocomplete__status {{ widget.css_prefix }}__status ws-autocomplete__status--error {{ widget.css_prefix }}__status--error" x-show="error" role="alert" x-text="error"></p>
+        <button
+            type="button"
+            class="ws-autocomplete__more {{ widget.css_prefix }}__more"
+            x-show="nextUrl"
+            x-ref="more"
+            :aria-disabled="loading ? 'true' : 'false'"
+            @click="loadMore()"
+            x-text="loading ? 'Loading more…' : 'Load more'"
+        ></button>
+    </div>
+</div>

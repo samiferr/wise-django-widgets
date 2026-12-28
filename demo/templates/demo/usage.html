@@ -1,0 +1,120 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How to use the autocomplete{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteInput</code></p>
+    <h1>How to use it</h1>
+    <p class="ws-demo-lead">Connect a Django <code>CharField</code> to a paginated suggestions endpoint.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Install the Django app</h2>
+        <p>From the library checkout, run <code>python -m pip install .</code>. Include these apps in your Django settings and serve static files as you do for the rest of your project.</p>
+        <pre><code>INSTALLED_APPS = [
+    # Your existing apps
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "wise_django_widgets",
+]</code></pre>
+    </section>
+
+    <section>
+        <h2>Expose your suggestions</h2>
+        <p>Use a DRF list view over your own model. Give each row a unique <code>id</code> and a string <code>label</code>. The example assumes a <code>Country</code> model with <code>name</code>, <code>code</code>, and <code>region</code> fields.</p>
+        <pre><code>from django.urls import path
+from rest_framework import generics, serializers
+from rest_framework.filters import SearchFilter
+
+from wise_django_widgets.pagination import AutocompletePagination
+from .models import Country
+
+
+class CountrySerializer(serializers.ModelSerializer):
+    label = serializers.CharField(source="name", read_only=True)
+
+    class Meta:
+        model = Country
+        fields = ("id", "label", "code", "region")
+
+
+class CountrySuggestions(generics.ListAPIView):
+    queryset = Country.objects.order_by("name", "id")
+    serializer_class = CountrySerializer
+    pagination_class = AutocompletePagination
+    filter_backends = [SearchFilter]
+    search_fields = ["name", "code", "region"]
+
+
+urlpatterns = [
+    path("api/countries/", CountrySuggestions.as_view(), name="country-suggestions"),
+]</code></pre>
+        <p>The widget sends <code>search</code>, <code>page</code>, and <code>page_size</code>. The supplied paginator defaults to 20 and caps requests at 50. Return DRF’s <code>results</code> array and a <code>next</code> URL or <code>null</code>. The optional <code>code</code> and <code>region</code> display beside the label. Set <code>flag_url</code> to an image URL to show a flag, as the demo does.</p>
+        {% if pages_export %}
+            <p><a href="{{ sample_url }}">See the exported suggestions <span aria-hidden="true">↗</span></a></p>
+        {% else %}
+            <p><a href="{% url 'country-suggestions' %}?search=Japan&amp;format=json">See a sample response <span aria-hidden="true">↗</span></a></p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Attach the widget to a form</h2>
+        <pre><code>from django import forms
+from django.urls import reverse_lazy
+
+from wise_django_widgets.widgets import WSAutocompleteInput
+
+
+class CountryForm(forms.Form):
+    country = forms.CharField(
+        label="Country or custom value",
+        max_length=100,
+        widget=WSAutocompleteInput(
+            api_url=reverse_lazy("country-suggestions"),
+            page_size=8,
+            placeholder="Search countries",
+        ),
+    )</code></pre>
+        <p>Read <code>form.cleaned_data["country"]</code> after validation. Selecting an option fills the field with its label. Django applies the field’s usual required, length, and cleaning rules to the submitted text.</p>
+    </section>
+
+    <section>
+        <h2>Render the field and its assets</h2>
+        {% verbatim %}<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;title&gt;Country form&lt;/title&gt;
+    {{ form.media.css }}
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;form method="post"&gt;
+        {% csrf_token %}
+        {{ form.country.label_tag }}
+        {{ form.country }}
+        {{ form.country.errors }}
+        &lt;button type="submit"&gt;Save&lt;/button&gt;
+    &lt;/form&gt;
+    {{ form.media.js }}
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>{% endverbatim %}
+        <p>If your site already loads Alpine.js, include <code>wise_django_widgets/js/ws-base.min.js</code> and then <code>wise_django_widgets/js/ws-autocomplete-input.js</code> before your Alpine script. Keep <code>form.media.css</code> for the widget styles. Use <code>collectstatic</code> for deployments that serve collected static assets.</p>
+    </section>
+
+    <section>
+        <h2>Widget options</h2>
+        <table>
+            <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead>
+            <tbody>
+                <tr><th scope="row"><code>api_url</code></th><td>Required</td><td>Suggestions endpoint. Accepts a URL or <code>reverse_lazy()</code>.</td></tr>
+                <tr><th scope="row"><code>page_size</code></th><td><code>20</code></td><td>Page length requested from the API.</td></tr>
+                <tr><th scope="row"><code>placeholder</code></th><td><code>Start typing...</code></td><td>Placeholder on the text input.</td></tr>
+                <tr><th scope="row"><code>attrs</code></th><td><code>None</code></td><td>Standard Django widget attributes, including custom classes and ARIA attributes.</td></tr>
+            </tbody>
+        </table>
+        <p>To theme the widget, set CSS custom properties such as <code>--ws-autocomplete-accent</code> and <code>--ws-autocomplete-panel-height</code> on <code>.ws-autocomplete-input</code>.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-implementation' %}">See how the widget works <span aria-hidden="true">→</span></a></div>
+{% endblock %}

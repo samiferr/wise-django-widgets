@@ -1,0 +1,70 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How the autocomplete works{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteInput</code></p>
+    <h1>How it works</h1>
+    <p class="ws-demo-lead">Follow the text from Django’s <code>TextInput</code>, through an Alpine component and a DRF list view, back to a normal form submission.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Render a Django text input</h2>
+        <p>The port starts with the source widget’s free-text behavior. <code>WSAutocompleteInput</code> extends <code>forms.TextInput</code> so Django can format and extract the value normally. Its <code>get_context()</code> adds the endpoint and page size while preserving the field’s attributes. Calling <code>str()</code> here resolves a <code>reverse_lazy()</code> URL at render time.</p>
+        <pre><code>context = super().get_context(name, value, attrs)
+widget = context["widget"]
+input_attrs = widget["attrs"]
+input_class = input_attrs.get("class", "")
+input_attrs["class"] = f"ws-autocomplete-input__input {input_class}".strip()
+widget["api_url"] = str(self.api_url)
+widget["page_size"] = self.page_size</code></pre>
+        {% verbatim %}<pre><code>data-api-url="{{ widget.api_url }}"
+data-page-size="{{ widget.page_size }}"
+
+&lt;input type="{{ widget.type }}" name="{{ widget.name }}"
+       {% if widget.value != None %}value="{{ widget.value|stringformat:'s' }}"{% endif %}
+       {% include "django/forms/widgets/attrs.html" %}&gt;</code></pre>{% endverbatim %}
+        <p>The browser can submit this named input with JavaScript disabled. Alpine reads the rendered value when it starts, including a bound value after a failed form submission.</p>
+    </section>
+
+    <section>
+        <h2>Debounce searches and cancel old requests</h2>
+        <p>On input, Alpine copies the new text, clears the old suggestions, and aborts any request already running. After 250 ms without typing, it runs <code>search()</code>. Removing old options immediately keeps Enter from choosing a result from the previous query.</p>
+        <pre><code>this.debounceTimer = setTimeout(() =&gt; {
+    this.debounceTimer = null;
+    this.search();
+}, 250);</code></pre>
+        <p><code>search()</code> sets the query parameters with the browser’s <code>URL</code> API. The demo DRF view applies <code>SearchFilter</code> to the name, code, and region, then returns a page of rows. The serializer exposes the model’s <code>name</code> as <code>label</code>.</p>
+        <pre><code>const data = await loadSuggestions(url, controller.signal);
+if (controller.signal.aborted) return;
+if (!Array.isArray(data.results)) throw new Error('Invalid suggestion response');
+
+const nextUrl = data.next ? new URL(data.next, url).href : null;
+this.items = append ? this.items.concat(data.results) : data.results;
+this.nextUrl = nextUrl;</code></pre>
+        <p>Each fetch gets an <code>AbortController</code>. <code>fetchPage()</code> checks for cancellation after reading JSON, so an older response cannot populate the current list. Scrolling near the bottom, pressing the Down arrow near the end, or choosing <strong>Load more</strong> follows DRF’s <code>next</code> URL. A loading flag prevents overlapping page requests.</p>
+        <p>The GitHub Pages demo passes a loader to the same Alpine component. That loader reads the exported JSON and handles filtering and pagination in the browser.</p>
+    </section>
+
+    <section>
+        <h2>Move through suggestions and commit text</h2>
+        <p>Alpine renders each result with <code>x-for</code>, inserts its label with <code>x-text</code>, and adds a flag image when the result supplies <code>flag_url</code>. The country label supplies the option’s accessible name. Arrow keys update <code>activeIndex</code> while focus stays in the input. Alpine generates IDs separately for each widget instance so the combobox’s <code>aria-activedescendant</code> points to its own active option.</p>
+        <pre><code>const activeItem = this.items[this.activeIndex];
+if (activeItem) this.selectOption(activeItem);
+else this.closeDropdown();</code></pre>
+        <p>Enter selects the active option or dismisses the list and keeps the text. Selection writes the option label into the input. The clear button writes an empty string. Both emit a bubbling <code>change</code> event, so other form listeners can respond.</p>
+        <pre><code>commitValue(item) {
+    this.setDisplayValue(item?.label ?? '');
+    this.$refs.input.dispatchEvent(new Event('change', { bubbles: true }));
+}</code></pre>
+    </section>
+
+    <section>
+        <h2>Load the behavior and styles together</h2>
+        <p>Django’s <code>Media</code> lists <code>ws-base.min.css</code>, <code>ws-base.min.js</code>, the text input’s component script, and the bundled Alpine runtime. The component registers its <code>alpine:init</code> listener before Alpine starts. The common assets handle the popup, search, and navigation for both widgets.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-demo' %}">Back to the live demo <span aria-hidden="true">→</span></a></div>
+{% endblock %}

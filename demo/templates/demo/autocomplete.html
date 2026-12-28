@@ -1,0 +1,65 @@
+{% extends "demo/base.html" %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteInput</code></p>
+    <h1>Autocomplete input</h1>
+    <p class="ws-demo-lead">Add remote suggestions to a Django text field. Users can pick a match or submit the words they typed.</p>
+</div>
+
+<div class="ws-demo-example">
+    <section class="ws-demo-card" aria-labelledby="preview-title"{% if pages_export %} x-data="wsPagesDemo"{% endif %}>
+        <div class="ws-demo-card-header">
+            <h2 id="preview-title">Country search</h2>
+            <p>Search countries and territories worldwide by name, code, or region.</p>
+        </div>
+        <form class="ws-demo-form"{% if pages_export %} @submit.prevent="showSubmittedValue($event)" @input="requiredError = false"{% else %} method="post"{% endif %}>
+            {% if not pages_export %}{% csrf_token %}{% endif %}
+            {{ form.country.label_tag }}
+            {{ form.country }}
+            {% if pages_export %}
+                <p class="ws-demo-errors" id="ws-pages-form-error" x-show="requiredError" x-cloak role="alert">This field is required.</p>
+                <noscript><p>Enable JavaScript to use the autocomplete on GitHub Pages.</p></noscript>
+            {% elif form.country.errors %}
+                <div class="ws-demo-errors">{{ form.country.errors }}</div>
+            {% endif %}
+            <button type="submit" class="ws-demo-submit"{% if pages_export %} x-cloak{% endif %}>Submit value <span aria-hidden="true">→</span></button>
+        </form>
+        {% if pages_export %}
+            <p class="ws-demo-submitted ws-demo-submitted--idle" x-show="!submittedValue">The submitted value will appear here.</p>
+            <p class="ws-demo-submitted" x-show="submittedValue" x-cloak role="status">Preview received <strong x-text="submittedValue"></strong></p>
+        {% elif submitted_value is not None %}
+            <p class="ws-demo-submitted" role="status">Django received <strong>{{ submitted_value }}</strong></p>
+        {% else %}
+            <p class="ws-demo-submitted ws-demo-submitted--idle">The submitted value will appear here.</p>
+        {% endif %}
+    </section>
+
+    <aside class="ws-demo-notes" aria-labelledby="try-title">
+        <h2 id="try-title">Try it</h2>
+        <dl>
+            <div><dt>Search by region</dt><dd>Type <code>Europe</code> and scroll for more matches.</dd></div>
+            <div><dt>Choose a match</dt><dd>Move with <kbd>↑</kbd> and <kbd>↓</kbd>. Press <kbd>Enter</kbd> to select.</dd></div>
+            <div><dt>Use your own text</dt><dd>Type <code>Atlantis</code>, press <kbd>Enter</kbd>, then submit.</dd></div>
+        </dl>
+    </aside>
+</div>
+
+<section class="ws-demo-endpoint" aria-labelledby="endpoint-title">
+    <div>
+        <h2 id="endpoint-title">Behind the search</h2>
+        {% if pages_export %}
+            <p>This preview searches an exported dataset in your browser. The local demo uses Django REST Framework.</p>
+        {% else %}
+            <p>Django REST Framework returns one page of suggestions at a time.</p>
+        {% endif %}
+        <p>Country data from <a href="https://www.geonames.org/export/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Flags from <a href="https://flagpedia.net/download/images">Flagpedia</a>.</p>
+    </div>
+    {% if pages_export %}
+        <a href="{{ sample_url }}"><code>countries.json</code> <span aria-hidden="true">↗</span></a>
+    {% else %}
+        <a href="{% url 'country-suggestions' %}?search=Europe&amp;page_size=8&amp;format=json"><code>GET /api/countries/</code> <span aria-hidden="true">↗</span></a>
+    {% endif %}
+</section>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-usage' %}">Use this in your Django app <span aria-hidden="true">→</span></a></div>
+{% endblock %}

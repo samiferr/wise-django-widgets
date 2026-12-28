@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wise-django-widgets"
+version = "0.1.0"
+description = "Extra Django form widgets built with Django REST Framework and Alpine.js"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["Django>=5.2", "djangorestframework>=3.16"]
+
+[tool.setuptools.packages.find]
+include = ["wise_django_widgets*"]
+
+[tool.setuptools.package-data]
+wise_django_widgets = [
+    "templates/wise_django_widgets/widgets/*.html",
+    "static/wise_django_widgets/css/*.css",
+    "static/wise_django_widgets/js/*.js",
+    "static/wise_django_widgets/vendor/*",
+]

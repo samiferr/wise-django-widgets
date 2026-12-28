@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Autocomplete{% endblock %} | Wise Django Widgets</title>
+    {{ form.media.css }}
+    <link rel="stylesheet" href="{% static 'demo/site.css' %}">
+</head>
+<body class="ws-demo-site">
+    <a class="ws-demo-skip" href="#content">Skip to content</a>
+    <header class="ws-demo-header">
+        <div class="ws-demo-header-inner">
+            <a class="ws-demo-brand" href="{% url 'autocomplete-demo' %}">
+                <span class="ws-demo-brand-mark" aria-hidden="true">W</span>
+                Wise Django Widgets
+            </a>
+            {% if pages_export %}
+                <a class="ws-demo-api-link" href="{{ sample_url }}">Country data <span aria-hidden="true">↗</span></a>
+            {% else %}
+                <a class="ws-demo-api-link" href="{% url 'country-suggestions' %}?page_size=8&amp;format=json">Suggestions API <span aria-hidden="true">↗</span></a>
+            {% endif %}
+        </div>
+    </header>
+    {% with route=request.resolver_match.url_name %}
+        <div class="ws-demo-layout">
+            <nav class="ws-demo-navigation" aria-label="Widget documentation">
+                <p class="ws-demo-nav-label">Autocomplete input</p>
+                <a href="{% url 'autocomplete-demo' %}" {% if route == 'autocomplete-demo' %}aria-current="page"{% endif %}>Live demo</a>
+                <a href="{% url 'autocomplete-usage' %}" {% if route == 'autocomplete-usage' %}aria-current="page"{% endif %}>How to use it</a>
+                <a href="{% url 'autocomplete-implementation' %}" {% if route == 'autocomplete-implementation' %}aria-current="page"{% endif %}>How it works</a>
+                <p class="ws-demo-nav-label">Autocomplete select</p>
+                <a href="{% url 'autocomplete-select-demo' %}" {% if route == 'autocomplete-select-demo' %}aria-current="page"{% endif %}>Select demo</a>
+                <a href="{% url 'autocomplete-select-usage' %}" {% if route == 'autocomplete-select-usage' %}aria-current="page"{% endif %}>Use the select</a>
+                <a href="{% url 'autocomplete-select-implementation' %}" {% if route == 'autocomplete-select-implementation' %}aria-current="page"{% endif %}>Select implementation</a>
+            </nav>
+            <main class="ws-demo-content" id="content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    {% endwith %}
+    {% if pages_export and form %}<script src="{% static 'demo/pages.js' %}"></script>{% endif %}
+    {{ form.media.js }}
+</body>
+</html>

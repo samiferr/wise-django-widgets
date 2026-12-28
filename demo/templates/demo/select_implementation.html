@@ -1,0 +1,47 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How the autocomplete select works{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteSelect</code></p>
+    <h1>How the select works</h1>
+    <p class="ws-demo-lead">The select shares its search, keyboard controls, pagination, and styles with the autocomplete text input.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Keep the search field and submitted value separate</h2>
+        <p>The named hidden input holds the selected ID. Django binds that value to the field. The visible combobox holds the chosen label or the search text, and its ID is the one used by the form’s label.</p>
+        {% verbatim %}<pre><code>&lt;input type="hidden" name="{{ widget.name }}"
+       value="{{ widget.value|default_if_none:'' }}" x-ref="value"&gt;
+
+&lt;input type="text" value="{{ widget.initial_label }}" x-ref="input"&gt;</code></pre>{% endverbatim %}
+    </section>
+
+    <section>
+        <h2>Commit and validate a selection</h2>
+        <p>The shared script calls <code>commitValue()</code> when a user picks a row or clears the selection. The select writes the option ID to the hidden input and the label to the display input.</p>
+        <pre><code>const hidden = this.$refs.value;
+const previousId = hidden.value;
+hidden.value = item?.id ?? '';
+this.setDisplayValue(item?.label ?? '');
+this.updateValidity(this.$refs.input, hidden);
+if (hidden.value !== previousId) {
+    hidden.dispatchEvent(new Event('change', { bubbles: true }));
+}</code></pre>
+        <p>Typing only filters the suggestions. Closing the list restores the committed label, and clearing the choice empties both inputs. For a required field, the select sets a browser validation message when the ID is empty. Django’s <code>ModelChoiceField</code> independently checks the submitted ID.</p>
+    </section>
+
+    <section>
+        <h2>Restore a saved choice</h2>
+        <p>The Python widget resolves an initial or bound value through its optional queryset. If the label is missing, the Alpine component requests the ID’s detail endpoint. A new selection aborts the pending lookup. A form reset restores the original ID and label.</p>
+    </section>
+
+    <section>
+        <h2>Reuse the common assets</h2>
+        <p><code>ws-base.min.js</code> builds the Alpine component state and handles requests, debouncing, pagination, and keyboard navigation. <code>ws-autocomplete-select.js</code> supplies the selection and form behavior. <code>ws-base.min.css</code> styles the shared template through the <code>ws-autocomplete</code> classes.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-select-demo' %}">Back to the select demo <span aria-hidden="true">→</span></a></div>
+{% endblock %}

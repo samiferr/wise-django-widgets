@@ -1,0 +1,81 @@
+# Wise Django Widgets
+
+Extra widgets for Django forms, built with Django, Django REST Framework, Alpine.js, and plain CSS.
+
+## Autocomplete input
+
+`WSAutocompleteInput` adds remote suggestions to a text field. The widget debounces searches, supports keyboard and pointer selection, and loads more results on scroll or by button. A selection fills the field with its label. A `CharField` can also accept any typed text.
+
+`WSAutocompleteSelect` is a single-select picker ported from `OrcaDropdownInput`. Its search text filters the same suggestions, and the form submits the chosen ID. Pair it with a Django `ModelChoiceField` to validate the ID against a queryset.
+
+## Run the demo
+
+From this checkout, install the library and start the local Django site. The demo uses SQLite and seeds all 249 ISO 3166-1 countries and territories plus Kosovo during migration. Alpine is bundled with the package.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python manage.py migrate
+python manage.py runserver
+```
+
+- [Live demo](http://127.0.0.1:8000/)
+- [Usage guide](http://127.0.0.1:8000/docs/usage/)
+- [Implementation walkthrough](http://127.0.0.1:8000/docs/implementation/)
+- [Select demo](http://127.0.0.1:8000/select/)
+- [Select usage guide](http://127.0.0.1:8000/select/docs/usage/)
+- [Select implementation walkthrough](http://127.0.0.1:8000/select/docs/implementation/)
+
+Run `python manage.py test demo` to check the widget, API, and documentation routes.
+
+The [Orca design guide](https://samiferr.github.io/orca-design-system/guide-installation.html) is the visual reference for the demo and widget. The styles are implemented in plain CSS with `ws-` classes. The demo adapts country names, codes, and regions from [GeoNames](https://www.geonames.org/export/), licensed under [Creative Commons Attribution](https://creativecommons.org/licenses/by/4.0/). The flag PNGs are from [Flagpedia](https://flagpedia.net/download/images) and are stored under each entry’s three-letter code.
+
+## Deploy the demo to GitHub Pages
+
+In the repository’s **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. The [Pages workflow](.github/workflows/pages.yml) exports and deploys both demos and their guides on pushes to `main`. The hosted previews load their country dataset from static JSON and show the submitted value in the browser. The local Django demos run form validation and serve suggestions through DRF.
+
+To build and preview the static site locally after running migrations:
+
+```bash
+python -m demo.export_pages --output /tmp/wise-demo
+python -m http.server 8000 --directory /tmp/wise-demo
+```
+
+## Add it to a Django project
+
+Install the library from this checkout with `python -m pip install .`. Add `wise_django_widgets`, `rest_framework`, and `django.contrib.staticfiles` to `INSTALLED_APPS` if needed. Pass a paginated DRF list URL to the widget.
+
+```python
+from django import forms
+from django.urls import reverse_lazy
+
+from wise_django_widgets.widgets import WSAutocompleteInput
+
+
+class CountryForm(forms.Form):
+    country = forms.CharField(
+        widget=WSAutocompleteInput(api_url=reverse_lazy("country-suggestions"))
+    )
+```
+
+Render `{{ form.media.css }}` in the page head, `{{ form.country }}` inside the form, and `{{ form.media.js }}` before the closing body tag. If the site already loads Alpine, load `wise_django_widgets/js/ws-base.min.js` followed by the widget scripts you use (`ws-autocomplete-input.js` and `ws-autocomplete-select.js`) before the existing Alpine script. Keep `{{ form.media.css }}` for the shared stylesheet.
+
+The endpoint accepts `search`, `page`, and `page_size` and returns a `results` array with a unique `id` and a string `label` per item. `code`, `region`, and `flag_url` are optional. Set `next` to the URL of the next page or `null`. See the demo’s [DRF view and serializer](demo/api.py) and [URL configuration](demo/urls.py) for a working endpoint. The bundled `AutocompletePagination` accepts `page_size` and caps it at 50.
+
+Both widgets share [the Django template](wise_django_widgets/templates/wise_django_widgets/widgets/ws-autocomplete-base.html), `ws-base.min.js`, and `ws-base.min.css`. CSS selectors and theme properties use the `ws-` prefix.
+
+When changing the shared assets, edit `ws-base.js` or `ws-base.css` and regenerate the minified copies:
+
+```bash
+npx --yes esbuild@0.25.12 wise_django_widgets/static/wise_django_widgets/js/ws-base.js --minify --outfile=wise_django_widgets/static/wise_django_widgets/js/ws-base.min.js
+npx --yes esbuild@0.25.12 wise_django_widgets/static/wise_django_widgets/css/ws-base.css --minify --outfile=wise_django_widgets/static/wise_django_widgets/css/ws-base.min.css
+```
+
+## Publish to PyPI
+
+Publishing is handled by the [publish workflow](.github/workflows/publish.yml) on every push to `main`. Before the first release, add a PyPI API token as a GitHub repository secret named `PYPI_API_TOKEN` under **Settings → Secrets and variables → Actions**; the workflow fails if the secret is missing.
+
+For each release, the workflow increments the patch version in `pyproject.toml` (starting from `0.1.0`, the first bump is `0.1.1`), runs the demo tests, builds a wheel and source distribution, commits and pushes the version bump to `main`, and uploads both distributions to PyPI. The push uses GitHub’s `GITHUB_TOKEN`, so any `main` branch protection rules must allow Actions to write the commit.
+
+To retry a failed release, rerun the workflow from the **Actions** tab. Reruns reuse the same version commit and skip distributions that were already uploaded. Queued pushes that are already included in a release commit are skipped.

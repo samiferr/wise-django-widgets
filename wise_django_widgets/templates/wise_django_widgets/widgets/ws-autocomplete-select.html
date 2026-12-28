@@ -1,0 +1,18 @@
+{% extends "wise_django_widgets/widgets/ws-autocomplete-base.html" %}
+
+{% block component %}wsAutocompleteSelect{% endblock %}
+
+{% block submitted_field %}
+    <input
+        type="hidden"
+        name="{{ widget.name }}"
+        {% if widget.attrs.id %}id="{{ widget.attrs.id }}-value"{% endif %}
+        value="{{ widget.value|default_if_none:'' }}"
+        {% if widget.attrs.disabled %}disabled{% endif %}
+        {% if widget.attrs.form %}form="{{ widget.attrs.form }}"{% endif %}
+        x-ref="value"
+    >
+{% endblock %}
+
+{% block display_value %}value="{{ widget.initial_label }}"{% endblock %}
+{% block clear_label %}Clear selection{% endblock %}

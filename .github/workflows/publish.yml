@@ -1,0 +1,133 @@
+name: Publish to PyPI
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pypi-publish-main
+  queue: max
+
+permissions: {}
+
+jobs:
+  build:
+    name: Bump patch version and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Prepare the release commit
+        id: version
+        env:
+          HAS_PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN != '' }}
+        run: |
+          # Reruns reuse a version commit that was already pushed to main.
+          release_commit=$(git log --first-parent -1 --format=%H --grep="^Release-Run: ${GITHUB_RUN_ID}$")
+          if [[ -n "$release_commit" ]]; then
+            git checkout --detach "$release_commit"
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          last_release=$(git log --first-parent -1 --format=%H --grep='^Release-Run: [0-9][0-9]*$')
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD; then
+            echo 'The triggering commit is no longer on main.'
+            exit 0
+          fi
+          if [[ -n "$last_release" ]] && git merge-base --is-ancestor "$GITHUB_SHA" "$last_release"; then
+            echo 'The triggering commit is already included in a release commit.'
+            exit 0
+          fi
+          if [[ "$HAS_PYPI_API_TOKEN" != 'true' ]]; then
+            echo '::error::Set the PYPI_API_TOKEN repository secret before publishing.'
+            exit 1
+          fi
+
+          version=$(python - <<'PY'
+          import re
+          import tomllib
+          from pathlib import Path
+
+          path = Path("pyproject.toml")
+          contents = path.read_text(encoding="utf-8")
+          current = tomllib.loads(contents)["project"]["version"]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", current):
+              raise SystemExit(f"Expected a major.minor.patch version, got {current!r}")
+
+          major, minor, patch = current.split(".")
+          version = f"{major}.{minor}.{int(patch) + 1}"
+          updated, count = re.subn(
+              rf'^version[ \t]*=[ \t]*"{re.escape(current)}"[ \t]*$',
+              f'version = "{version}"',
+              contents,
+              flags=re.MULTILINE,
+          )
+          if count != 1 or tomllib.loads(updated)["project"]["version"] != version:
+              raise SystemExit("Could not update [project].version in pyproject.toml")
+          path.write_text(updated, encoding="utf-8")
+          print(version)
+          PY
+          )
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pyproject.toml
+          git commit -m "Bump version to ${version}" -m "Release-Run: ${GITHUB_RUN_ID}"
+          echo 'build=true' >> "$GITHUB_OUTPUT"
+          echo 'push=true' >> "$GITHUB_OUTPUT"
+
+      - name: Test and build distributions
+        if: steps.version.outputs.build == 'true'
+        run: |
+          python -m pip install build .
+          python manage.py test demo
+          python -m build
+
+      - name: Store distributions
+        id: upload
+        if: steps.version.outputs.build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+
+      - name: Push the version commit to main
+        if: steps.version.outputs.push == 'true'
+        run: git push origin HEAD:refs/heads/main
+
+  publish:
+    name: Upload distributions to PyPI
+    needs: build
+    if: needs.build.outputs.artifact-id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          skip-existing: ${{ github.run_attempt > 1 }}
+          attestations: false

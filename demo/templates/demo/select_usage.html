@@ -1,0 +1,75 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How to use the autocomplete select{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteSelect</code></p>
+    <h1>Use the autocomplete select</h1>
+    <p class="ws-demo-lead">Attach the widget to a <code>ModelChoiceField</code> to accept one choice from a paginated DRF endpoint.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Connect the endpoint</h2>
+        <p>Follow the <a href="{% url 'autocomplete-usage' %}">installation and DRF setup</a>. Use the model’s primary key as <code>id</code> and its display text as <code>label</code>. Each page includes <code>results</code> and a <code>next</code> URL or <code>null</code>. Optional <code>code</code>, <code>region</code>, and <code>flag_url</code> add context to the options.</p>
+    </section>
+
+    <section>
+        <h2>Declare the form</h2>
+        <pre><code>from django import forms
+from django.urls import reverse_lazy
+
+from wise_django_widgets.widgets import WSAutocompleteSelect
+from .models import Country
+
+
+class CountryForm(forms.Form):
+    country = forms.ModelChoiceField(
+        queryset=Country.objects.all(),
+        widget=WSAutocompleteSelect(
+            api_url=reverse_lazy("country-suggestions"),
+            queryset=Country.objects.all(),
+            label_attr="name",
+            page_size=8,
+        ),
+    )</code></pre>
+        <p>The field’s queryset determines which IDs Django accepts. The widget’s optional queryset resolves the display label for initial and bound values. Without a render-time label, the widget requests a detail URL such as <code>/api/countries/42/</code> and reads its <code>label</code> field.</p>
+        <p>Set <code>required=False</code> on the field to allow an empty choice. After validation, <code>form.cleaned_data["country"]</code> returns the selected <code>Country</code> instance or <code>None</code>.</p>
+    </section>
+
+    <section>
+        <h2>Render the field and assets</h2>
+        {% verbatim %}<pre><code>&lt;!-- In your page head --&gt;
+{{ form.media.css }}
+
+&lt;form method="post"&gt;
+    {% csrf_token %}
+    {{ form.country.label_tag }}
+    {{ form.country }}
+    {{ form.country.errors }}
+    &lt;button type="submit"&gt;Save&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;!-- Before the closing body tag --&gt;
+{{ form.media.js }}</code></pre>{% endverbatim %}
+        <p>For a page that already loads Alpine, include <code>wise_django_widgets/js/ws-base.min.js</code> and then <code>wise_django_widgets/js/ws-autocomplete-select.js</code> before your Alpine script. Keep <code>form.media.css</code> to load the shared stylesheet.</p>
+    </section>
+
+    <section>
+        <h2>Widget options</h2>
+        <table>
+            <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead>
+            <tbody>
+                <tr><th scope="row"><code>api_url</code></th><td>Required</td><td>Suggestions endpoint. Accepts a URL or <code>reverse_lazy()</code>.</td></tr>
+                <tr><th scope="row"><code>page_size</code></th><td><code>20</code></td><td>Page length requested from the API.</td></tr>
+                <tr><th scope="row"><code>placeholder</code></th><td><code>Search...</code></td><td>Placeholder on the search input.</td></tr>
+                <tr><th scope="row"><code>queryset</code></th><td><code>None</code></td><td>Optional queryset for resolving the chosen label when rendering.</td></tr>
+                <tr><th scope="row"><code>label_attr</code></th><td><code>name</code></td><td>Attribute to display from an object in the widget’s queryset.</td></tr>
+                <tr><th scope="row"><code>attrs</code></th><td><code>None</code></td><td>Standard widget attributes for the search input.</td></tr>
+            </tbody>
+        </table>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-select-implementation' %}">See how the select works <span aria-hidden="true">→</span></a></div>
+{% endblock %}
