@@ -1,0 +1,21 @@
+{% extends "demo/base.html" %}
+
+{% block title %}Datatable{% endblock %}
+
+{% block content %}
+<div class="ws-demo-heading-row">
+    <div class="ws-demo-intro">
+        <p class="ws-demo-kicker"><code>WSDatatable</code></p>
+        <h1>Datatable</h1>
+        <p class="ws-demo-lead">Search countries and territories, sort by column, and filter by region or ISO code.</p>
+    </div>
+    {% if not pages_export %}<a class="ws-demo-submit" href="{% url 'datatable-country-create' %}">Add country</a>{% endif %}
+</div>
+
+<section class="ws-demo-card ws-demo-datatable" aria-label="Countries and territories"{% if pages_export %} x-data="wsPagesDemo"{% endif %}>
+    <noscript><p>Enable JavaScript to load and browse the datatable.</p></noscript>
+    {{ form.country }}
+</section>
+<p class="ws-demo-data-credit">Country data from <a href="https://www.geonames.org/export/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Flags from <a href="https://flagpedia.net/download/images">Flagpedia</a>.</p>
+<div class="ws-demo-next"><a href="{% url 'datatable-usage' %}">Use the datatable in your Django app <span aria-hidden="true">→</span></a></div>
+{% endblock %}

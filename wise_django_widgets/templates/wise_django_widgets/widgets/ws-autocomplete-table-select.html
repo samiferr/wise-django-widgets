@@ -1,0 +1,49 @@
+{% extends "wise_django_widgets/widgets/ws-autocomplete-select.html" %}
+
+{% block popup_type %}grid{% endblock %}
+
+{% block suggestions %}
+    <table
+        class="ws-autocomplete-table-select__table"
+        role="grid"
+        aria-label="Suggestions"
+        :id="$id('ws-autocomplete-popup')"
+        :aria-busy="loading ? 'true' : 'false'"
+    >
+        <thead>
+            <tr>
+                {% for column in widget.columns %}
+                    <th scope="col">{{ column.label }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <template x-for="(item, index) in items" :key="item.id">
+                <tr
+                    :id="optionId(index)"
+                    :aria-selected="isSelected(item) ? 'true' : 'false'"
+                    class="ws-autocomplete-table-select__row"
+                    :class="{ 'ws-autocomplete__option--active': index === activeIndex }"
+                    @mousedown.prevent
+                    @click="selectOption(item)"
+                    @mouseenter="activeIndex = index"
+                >
+                    {% for column in widget.columns %}
+                        <td>
+                            {% if forloop.first %}
+                                <span class="ws-autocomplete__option-main">
+                                    <template x-if="item.flag_url">
+                                        <img class="ws-autocomplete__option-flag" :src="item.flag_url" alt="" width="24" height="16" loading="lazy" @error="$el.hidden = true">
+                                    </template>
+                                    <span class="ws-autocomplete__option-label" data-column-key="{{ column.key }}" x-text="cellValue(item, $el.dataset.columnKey)"></span>
+                                </span>
+                            {% else %}
+                                <span data-column-key="{{ column.key }}" x-text="cellValue(item, $el.dataset.columnKey)"></span>
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            </template>
+        </tbody>
+    </table>
+{% endblock %}

@@ -3,17 +3,19 @@
 {% block title %}Autocomplete select{% endblock %}
 
 {% block content %}
+{% block select_intro %}
 <div class="ws-demo-intro">
     <p class="ws-demo-kicker"><code>WSAutocompleteSelect</code></p>
     <h1>Autocomplete select</h1>
     <p class="ws-demo-lead">Search for a country or territory and select one result. The form submits its ID so Django can validate the choice.</p>
 </div>
+{% endblock %}
 
 <div class="ws-demo-example">
     <section class="ws-demo-card" aria-labelledby="preview-title"{% if pages_export %} x-data="wsPagesDemo"{% endif %}>
         <div class="ws-demo-card-header">
             <h2 id="preview-title">Select a country</h2>
-            <p>Search by name, three-letter code, or region.</p>
+            <p>{% block select_description %}Search by name, three-letter code, or region.{% endblock %}</p>
         </div>
         <form class="ws-demo-form"{% if pages_export %} @submit.prevent="showSubmittedValue($event)"{% else %} method="post"{% endif %}>
             {% if not pages_export %}{% csrf_token %}{% endif %}
@@ -52,7 +54,7 @@
         {% if pages_export %}
             <p>This preview searches an exported dataset in your browser. The local demo uses Django REST Framework.</p>
         {% else %}
-            <p>The two widgets use the same DRF suggestions endpoint.</p>
+            <p>The widgets use the same DRF suggestions endpoint.</p>
         {% endif %}
         <p>Country data from <a href="https://www.geonames.org/export/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Flags from <a href="https://flagpedia.net/download/images">Flagpedia</a>.</p>
     </div>
@@ -62,5 +64,7 @@
         <a href="{% url 'country-suggestions' %}?search=JPN&amp;format=json"><code>GET /api/countries/</code> <span aria-hidden="true">↗</span></a>
     {% endif %}
 </section>
-<div class="ws-demo-next"><a href="{% url 'autocomplete-select-usage' %}">Use the select in your Django app <span aria-hidden="true">→</span></a></div>
+{% block select_next %}
+    <div class="ws-demo-next"><a href="{% url 'autocomplete-select-usage' %}">Use the select in your Django app <span aria-hidden="true">→</span></a></div>
+{% endblock %}
 {% endblock %}

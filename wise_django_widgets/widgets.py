@@ -1,8 +1,23 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
+from ._config import normalize_columns, normalize_filters
 
-class _AutocompleteWidget(forms.TextInput):
+
+class _WidgetMedia:
+    @property
+    def media(self):
+        return forms.Media(
+            css={"all": ["wise_django_widgets/css/ws-base.min.css"]},
+            js=[
+                "wise_django_widgets/js/ws-base.min.js",
+                f"wise_django_widgets/js/{self.component_script}.js",
+                "wise_django_widgets/vendor/alpine.min.js",
+            ],
+        )
+
+
+class _AutocompleteWidget(_WidgetMedia, forms.TextInput):
     def __init__(self, attrs=None, *, api_url, page_size, placeholder):
         super().__init__({
             "autocomplete": "off",
@@ -25,22 +40,12 @@ class _AutocompleteWidget(forms.TextInput):
         widget["page_size"] = self.page_size
         return context
 
-    @property
-    def media(self):
-        return forms.Media(
-            css={"all": ["wise_django_widgets/css/ws-base.min.css"]},
-            js=[
-                "wise_django_widgets/js/ws-base.min.js",
-                f"wise_django_widgets/js/{self.css_prefix}.js",
-                "wise_django_widgets/vendor/alpine.min.js",
-            ],
-        )
-
 
 class WSAutocompleteInput(_AutocompleteWidget):
     """A text input with suggestions from a paginated DRF endpoint."""
 
     css_prefix = "ws-autocomplete-input"
+    component_script = css_prefix
     template_name = "wise_django_widgets/widgets/ws-autocomplete-input.html"
 
     def __init__(self, attrs=None, *, api_url, page_size=20, placeholder="Start typing..."):
@@ -51,6 +56,7 @@ class WSAutocompleteSelect(_AutocompleteWidget):
     """A single-select widget that submits the selected option's ID."""
 
     css_prefix = "ws-autocomplete-select"
+    component_script = css_prefix
     template_name = "wise_django_widgets/widgets/ws-autocomplete-select.html"
 
     def __init__(self, attrs=None, *, api_url, page_size=20, placeholder="Search...", queryset=None, label_attr="name"):
@@ -78,3 +84,100 @@ class WSAutocompleteSelect(_AutocompleteWidget):
     def use_required_attribute(self, initial):
         # Alpine validates the selected ID, independently of the visible search text.
         return False
+
+
+class WSAutocompleteTableSelect(WSAutocompleteSelect):
+    """A single-select autocomplete that displays options as table rows."""
+
+    css_prefix = "ws-autocomplete-table-select"
+    template_name = "wise_django_widgets/widgets/ws-autocomplete-table-select.html"
+
+    def __init__(self, attrs=None, *, columns=None, **kwargs):
+        super().__init__(attrs, **kwargs)
+        self.columns = normalize_columns(columns)
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context["widget"]["columns"] = self.columns
+        return context
+
+
+class WSDatatable(_WidgetMedia, forms.Widget):
+    """A searchable, sortable table backed by a paginated JSON endpoint."""
+
+    component_script = "ws-datatable"
+    template_name = "wise_django_widgets/widgets/ws-datatable.html"
+
+    def __init__(
+        self,
+        attrs=None,
+        *,
+        api_url,
+        page_size=20,
+        placeholder="Search...",
+        columns=None,
+        orderable=True,
+        searchable=True,
+        infinite_scroll=True,
+        ordering="",
+        detail_url=None,
+        edit_url=None,
+        delete_url=None,
+        empty_message="No results found",
+        loading_message="Loading…",
+        loading_delay=300,
+        end_message="No more data",
+        filters=None,
+        filter_attributes=None,
+        filter_fields=None,
+        filterable=None,
+        filter_dialog_title="Filters",
+        apply_filters_label="Apply",
+        clear_filters_label="Clear",
+        close_filters_label="Close",
+    ):
+        super().__init__(attrs)
+        self.api_url = api_url
+        self.columns = normalize_columns(columns)
+        self.detail_url = detail_url
+        self.edit_url = edit_url
+        self.delete_url = delete_url
+        self.filterable = filterable
+        self.filters = next((source for source in (
+            filters, filter_attributes, filter_fields, getattr(columns, "filters", None)
+        ) if source is not None), None)
+        self.options = {
+            "page_size": page_size,
+            "placeholder": placeholder,
+            "orderable": orderable,
+            "searchable": searchable,
+            "infinite_scroll": infinite_scroll,
+            "ordering": ordering or "",
+            "empty_message": empty_message,
+            "loading_message": loading_message,
+            "loading_delay": loading_delay,
+            "end_message": end_message,
+            "filter_dialog_title": filter_dialog_title,
+            "apply_filters_label": apply_filters_label,
+            "clear_filters_label": clear_filters_label,
+            "close_filters_label": close_filters_label,
+        }
+
+    @staticmethod
+    def _action_url(template):
+        url = str(template) if template else ""
+        return url if "{id}" in url else url.replace("/0/", "/{id}/", 1)
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        filters = normalize_filters(self.filters) if self.filterable is None or self.filterable else []
+        context["widget"].update(
+            self.options,
+            api_url=str(self.api_url),
+            columns=self.columns,
+            detail_url=self._action_url(self.detail_url),
+            edit_url=self._action_url(self.edit_url),
+            delete_url=self._action_url(self.delete_url),
+            filters=filters,
+        )
+        return context

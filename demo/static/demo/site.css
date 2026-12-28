@@ -346,6 +346,79 @@ p.ws-demo-errors,
     background: var(--ws-primary-hover);
 }
 
+.ws-demo-heading-row,
+.ws-demo-record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+
+.ws-demo-heading-row {
+    align-items: start;
+    justify-content: space-between;
+}
+
+.ws-demo-heading-row > .ws-demo-intro {
+    flex: 1 1 20rem;
+}
+
+.ws-demo-site a.ws-demo-submit {
+    color: #fff;
+    text-decoration: none;
+}
+
+.ws-demo-heading-row > .ws-demo-submit {
+    margin-block: 0 1rem;
+}
+
+.ws-demo-datatable,
+.ws-demo-record {
+    padding: 1rem;
+}
+
+.ws-demo-data-credit {
+    color: var(--ws-muted);
+    font-size: 0.875rem;
+}
+
+.ws-demo-record {
+    max-width: 35rem;
+}
+
+.ws-demo-record :is(dt, label) {
+    display: block;
+    font-weight: 600;
+}
+
+.ws-demo-record dd {
+    margin: 0 0 0.5rem;
+}
+
+.ws-demo-record input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    background: var(--ws-input-fill);
+    color: inherit;
+    font: inherit;
+}
+
+.ws-demo-record .errorlist {
+    color: var(--ws-error);
+}
+
+.ws-demo-record-flag {
+    width: 5rem;
+    height: auto;
+}
+
+.ws-demo-submit--danger,
+.ws-demo-submit--danger:hover {
+    background: #b01326;
+}
+
 .ws-demo-submitted {
     margin: 0;
     padding-block: 0.75rem;

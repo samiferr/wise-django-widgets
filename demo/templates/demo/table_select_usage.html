@@ -1,0 +1,50 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How to use the autocomplete table select{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteTableSelect</code></p>
+    <h1>Use the autocomplete table select</h1>
+    <p class="ws-demo-lead">Show several fields for each option while submitting one selected ID.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Connect a model choice field</h2>
+        <p>Use the <a href="{% url 'autocomplete-select-usage' %}">select setup</a> for Django, the paginated DRF endpoint, and form media. The endpoint returns an <code>id</code>, a string <code>label</code>, and the fields you want to show as columns.</p>
+        <pre><code>from django import forms
+from django.urls import reverse_lazy
+
+from wise_django_widgets.widgets import WSAutocompleteTableSelect
+from .models import Country
+
+
+class CountryForm(forms.Form):
+    country = forms.ModelChoiceField(
+        queryset=Country.objects.all(),
+        widget=WSAutocompleteTableSelect(
+            api_url=reverse_lazy("country-suggestions"),
+            queryset=Country.objects.all(),
+            columns=[("label", "Country"), ("code", "ISO code"), ("region", "Region")],
+            page_size=8,
+        ),
+    )</code></pre>
+        <p>Render the field in your form and load <code>form.media.css</code> and <code>form.media.js</code>. After validation, read the selected model instance in <code>form.cleaned_data["country"]</code>.</p>
+    </section>
+
+    <section>
+        <h2>Choose the table columns</h2>
+        <table>
+            <thead><tr><th scope="col">Definition</th><th scope="col">Example</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">String</th><td><code>"label"</code></td><td>Reads <code>label</code> and uses it as the header text.</td></tr>
+                <tr><th scope="row">Tuple or list</th><td><code>("code", "ISO code")</code></td><td>Reads <code>code</code> under the header <strong>ISO code</strong>.</td></tr>
+                <tr><th scope="row">Dictionary</th><td><code>{"key": "region", "label": "Region"}</code></td><td>Reads <code>region</code> under the header <strong>Region</strong>. Set <code>visible</code> to <code>False</code> to omit a column.</td></tr>
+            </tbody>
+        </table>
+        <p>The default is a single <strong>Label</strong> column. Nested keys can use dots or double underscores, such as <code>capital.name</code> or <code>capital__name</code>. Missing and null values display as empty cells. If a row supplies <code>flag_url</code>, the flag appears in its first visible column.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-table-select-implementation' %}">See how the table select works <span aria-hidden="true">→</span></a></div>
+{% endblock %}

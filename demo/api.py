@@ -1,6 +1,8 @@
+from pathlib import Path
+
 from django.templatetags.static import static
 from rest_framework import generics, serializers
-from rest_framework.filters import SearchFilter
+from rest_framework.filters import OrderingFilter, SearchFilter
 
 from wise_django_widgets.pagination import AutocompletePagination
 
@@ -13,10 +15,11 @@ class CountrySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Country
-        fields = ("id", "label", "code", "region", "flag_url")
+        fields = ("id", "label", "name", "code", "region", "flag_url")
 
     def get_flag_url(self, country):
-        return static(f"demo/flags/{country.code.lower()}.png")
+        asset = f"demo/flags/{country.code.lower()}.png"
+        return static(asset) if (Path(__file__).with_name("static") / asset).is_file() else None
 
 
 class CountrySuggestions(generics.ListAPIView):
@@ -30,3 +33,25 @@ class CountrySuggestions(generics.ListAPIView):
 class CountrySuggestionDetail(generics.RetrieveAPIView):
     queryset = Country.objects.all()
     serializer_class = CountrySerializer
+
+
+class StableCountryOrdering(OrderingFilter):
+    def get_ordering(self, request, queryset, view):
+        ordering = super().get_ordering(request, queryset, view)
+        return (*ordering, "id")
+
+
+class CountryRows(CountrySuggestions):
+    filter_backends = [SearchFilter, StableCountryOrdering]
+    ordering_fields = ["name", "code", "region"]
+    ordering = ["name"]
+
+    def get_queryset(self):
+        rows = super().get_queryset()
+        regions = self.request.query_params.getlist("region")
+        if regions:
+            rows = rows.filter(region__in=regions)
+        code = self.request.query_params.get("code", "").strip()
+        if code:
+            rows = rows.filter(code__icontains=code)
+        return rows

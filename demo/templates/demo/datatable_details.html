@@ -1,0 +1,23 @@
+{% extends "demo/base.html" %}
+
+{% block title %}{{ country.name }}{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <h1>{{ country.name }}</h1>
+    <p class="ws-demo-lead">Country or territory details</p>
+</div>
+<section class="ws-demo-card ws-demo-record" aria-label="Country details">
+    {% if country_flag %}<img class="ws-demo-record-flag" src="{{ country_flag }}" alt="">{% endif %}
+    <dl>
+        <dt>Three-letter code</dt><dd><code>{{ country.code }}</code></dd>
+        <dt>Region</dt><dd>{{ country.region }}</dd>
+    </dl>
+    <div class="ws-demo-record-actions">
+        {% if not pages_export %}
+            <a class="ws-demo-submit" href="{% url 'datatable-country-edit' country.id %}">Edit country</a>
+        {% endif %}
+        <a href="{% url 'datatable-demo' %}">Back to the datatable</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How to use the datatable{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSDatatable</code></p>
+    <h1>Use the datatable</h1>
+    <p class="ws-demo-lead">Render a paginated DRF list as a searchable, sortable table.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Connect a list endpoint</h2>
+        <p>Install the app as shown in the <a href="{% url 'autocomplete-usage' %}">widget setup guide</a>. Return a DRF page with <code>count</code>, <code>results</code>, and <code>next</code>. Include a unique <code>id</code> on each row if you use record links.</p>
+        <pre><code>from rest_framework import generics
+from rest_framework.filters import OrderingFilter, SearchFilter
+
+from wise_django_widgets.pagination import AutocompletePagination
+from .models import Country
+from .serializers import CountrySerializer
+
+
+class CountryRows(generics.ListAPIView):
+    queryset = Country.objects.all()
+    serializer_class = CountrySerializer
+    pagination_class = AutocompletePagination
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["name", "code", "region"]
+    ordering_fields = ["name", "code", "region"]
+    ordering = ["name", "id"]
+
+    def get_queryset(self):
+        rows = super().get_queryset()
+        regions = self.request.query_params.getlist("region")
+        return rows.filter(region__in=regions) if regions else rows</code></pre>
+        <p>The widget sends <code>search</code>, <code>ordering</code>, <code>page</code>, and <code>page_size</code>. Add an ID tie-breaker to ordering when paginating on columns with repeated values, as the demo API does.</p>
+    </section>
+
+    <section>
+        <h2>Declare and render a widget</h2>
+        <pre><code>from django import forms
+from django.urls import reverse_lazy
+
+from wise_django_widgets.widgets import WSDatatable
+
+
+class CountryTableForm(forms.Form):
+    countries = forms.CharField(
+        required=False,
+        widget=WSDatatable(
+            api_url=reverse_lazy("country-rows"),
+            ordering="name",
+            columns=[
+                ("name", "Country"),
+                {"key": "code", "label": "ISO code", "format": "code"},
+                ("region", "Region"),
+            ],
+            filters=[{
+                "key": "region", "type": "select", "multiple": True,
+                "choices": ["Africa", "Americas", "Asia", "Europe", "Oceania"],
+            }],
+            detail_url="/countries/{id}/",
+        ),
+    )</code></pre>
+        <p>Render <code>form.countries</code> in the page. Load <code>form.media.css</code> in the head and <code>form.media.js</code> before the closing body tag. If you already load Alpine, load <code>ws-base.min.js</code> and then <code>ws-datatable.js</code> before it.</p>
+    </section>
+
+    <section>
+        <h2>Configure columns, filters, and record links</h2>
+        <p>Columns accept strings, pairs, or dictionaries with a <code>key</code> and <code>label</code>. The widget supports nested keys such as <code>capital.name</code>, plus <code>align</code>, <code>width</code>, <code>css_class</code>, and <code>format</code>. Formats include <code>code</code>, <code>badge</code>, <code>uppercase</code>, and <code>lowercase</code>. Use <code>visible=False</code> to omit a column or <code>orderable=False</code> to display a header without sorting.</p>
+        <p>Filters use the configured <code>key</code> as a query parameter. A multiple select sends repeated values, such as <code>region=Asia&amp;region=Europe</code>. Text inputs, selects, booleans, numbers, and dates are supported. Use <code>choices</code> or a queryset for select options, and implement the corresponding lookups on the API.</p>
+        <p>Supply <code>detail_url</code>, <code>edit_url</code>, and <code>delete_url</code> to show those row actions. Use <code>{id}</code> as the replacement marker or reverse a route with <code>args=[0]</code>. Point deletion links at a confirmation page that deletes on POST.</p>
+        <p><code>searchable</code> and <code>orderable</code> toggle the built-in controls. <code>infinite_scroll=False</code> keeps <strong>Load more</strong> available for manual paging. <code>loading_delay</code> controls when the loading message appears, in milliseconds.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'datatable-implementation' %}">See how the datatable works <span aria-hidden="true">→</span></a></div>
+{% endblock %}

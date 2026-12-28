@@ -1,7 +1,7 @@
 <div
     class="ws-autocomplete {{ widget.css_prefix }}"
     x-data="{% block component %}wsAutocompleteInput{% endblock %}"
-    x-id="['ws-autocomplete-listbox', 'ws-autocomplete-option']"
+    x-id="['ws-autocomplete-popup', 'ws-autocomplete-option']"
     data-api-url="{{ widget.api_url }}"
     data-page-size="{{ widget.page_size }}"
     @click.outside="closeDropdown()"
@@ -21,7 +21,8 @@
             x-ref="input"
             :role="'combobox'"
             :aria-autocomplete="'list'"
-            :aria-controls="$id('ws-autocomplete-listbox')"
+            aria-haspopup="{% block popup_type %}listbox{% endblock %}"
+            :aria-controls="$id('ws-autocomplete-popup')"
             :aria-expanded="isOpen ? 'true' : 'false'"
             :aria-activedescendant="activeOptionId"
             @input="onQueryInput($event)"
@@ -44,11 +45,12 @@
     </div>
 
     <div class="ws-autocomplete__panel {{ widget.css_prefix }}__panel" x-show="isOpen" x-cloak x-ref="panel" @scroll.passive="onScroll($event)">
+        {% block suggestions %}
         <ul
             class="ws-autocomplete__listbox {{ widget.css_prefix }}__listbox"
             role="listbox"
             aria-label="Suggestions"
-            :id="$id('ws-autocomplete-listbox')"
+            :id="$id('ws-autocomplete-popup')"
             :aria-busy="loading ? 'true' : 'false'"
         >
             <template x-for="(item, index) in items" :key="item.id">
@@ -72,6 +74,7 @@
                 </li>
             </template>
         </ul>
+        {% endblock %}
         <p class="ws-autocomplete__status {{ widget.css_prefix }}__status" x-show="loading && !items.length" role="status">Loading suggestions…</p>
         <p class="ws-autocomplete__status {{ widget.css_prefix }}__status" x-show="!loading && !error && !items.length" role="status" x-text="emptyMessage"></p>
         <p class="ws-autocomplete__status {{ widget.css_prefix }}__status ws-autocomplete__status--error {{ widget.css_prefix }}__status--error" x-show="error" role="alert" x-text="error"></p>

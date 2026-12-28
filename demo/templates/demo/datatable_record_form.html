@@ -1,0 +1,19 @@
+{% extends "demo/base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Add country{% endif %}{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <h1>{% if object %}Edit {{ object.name }}{% else %}Add country{% endif %}</h1>
+</div>
+<section class="ws-demo-card ws-demo-record">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="ws-demo-record-actions">
+            <button type="submit" class="ws-demo-submit">Save country</button>
+            <a href="{% url 'datatable-demo' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

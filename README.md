@@ -8,6 +8,10 @@ Extra widgets for Django forms, built with Django, Django REST Framework, Alpine
 
 `WSAutocompleteSelect` is a single-select picker ported from `OrcaDropdownInput`. Its search text filters the same suggestions, and the form submits the chosen ID. Pair it with a Django `ModelChoiceField` to validate the ID against a queryset.
 
+`WSAutocompleteTableSelect` ports `OrcaTableDropdownInput`. It displays configurable columns in a table and submits the selected row’s ID.
+
+`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links.
+
 ## Run the demo
 
 From this checkout, install the library and start the local Django site. The demo uses SQLite and seeds all 249 ISO 3166-1 countries and territories plus Kosovo during migration. Alpine is bundled with the package.
@@ -26,6 +30,12 @@ python manage.py runserver
 - [Select demo](http://127.0.0.1:8000/select/)
 - [Select usage guide](http://127.0.0.1:8000/select/docs/usage/)
 - [Select implementation walkthrough](http://127.0.0.1:8000/select/docs/implementation/)
+- [Table select demo](http://127.0.0.1:8000/table-select/)
+- [Table select usage guide](http://127.0.0.1:8000/table-select/docs/usage/)
+- [Table select implementation walkthrough](http://127.0.0.1:8000/table-select/docs/implementation/)
+- [Datatable demo](http://127.0.0.1:8000/datatable/)
+- [Datatable usage guide](http://127.0.0.1:8000/datatable/docs/usage/)
+- [Datatable implementation walkthrough](http://127.0.0.1:8000/datatable/docs/implementation/)
 
 Run `python manage.py test demo` to check the widget, API, and documentation routes.
 
@@ -33,7 +43,7 @@ The [Orca design guide](https://samiferr.github.io/orca-design-system/guide-inst
 
 ## Deploy the demo to GitHub Pages
 
-In the repository’s **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. The [Pages workflow](.github/workflows/pages.yml) exports and deploys both demos and their guides on pushes to `main`. The hosted previews load their country dataset from static JSON and show the submitted value in the browser. The local Django demos run form validation and serve suggestions through DRF.
+In the repository’s **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. The [Pages workflow](.github/workflows/pages.yml) exports the demos and guides on pushes to `main`. The hosted previews load a static country dataset. Run Django locally to try form validation, DRF requests, and datatable record changes.
 
 To build and preview the static site locally after running migrations:
 
@@ -63,7 +73,7 @@ Render `{{ form.media.css }}` in the page head, `{{ form.country }}` inside the 
 
 The endpoint accepts `search`, `page`, and `page_size` and returns a `results` array with a unique `id` and a string `label` per item. `code`, `region`, and `flag_url` are optional. Set `next` to the URL of the next page or `null`. See the demo’s [DRF view and serializer](demo/api.py) and [URL configuration](demo/urls.py) for a working endpoint. The bundled `AutocompletePagination` accepts `page_size` and caps it at 50.
 
-Both widgets share [the Django template](wise_django_widgets/templates/wise_django_widgets/widgets/ws-autocomplete-base.html), `ws-base.min.js`, and `ws-base.min.css`. CSS selectors and theme properties use the `ws-` prefix.
+The widgets share `ws-base.min.js` and `ws-base.min.css`. The autocomplete widgets share [a Django template](wise_django_widgets/templates/wise_django_widgets/widgets/ws-autocomplete-base.html), and the datatable adds `ws-datatable.js` for its search, filters, and sort controls. CSS selectors and theme properties use the `ws-` prefix.
 
 When changing the shared assets, edit `ws-base.js` or `ws-base.css` and regenerate the minified copies:
 

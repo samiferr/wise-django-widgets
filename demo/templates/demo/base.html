@@ -34,6 +34,14 @@
                 <a href="{% url 'autocomplete-select-demo' %}" {% if route == 'autocomplete-select-demo' %}aria-current="page"{% endif %}>Select demo</a>
                 <a href="{% url 'autocomplete-select-usage' %}" {% if route == 'autocomplete-select-usage' %}aria-current="page"{% endif %}>Use the select</a>
                 <a href="{% url 'autocomplete-select-implementation' %}" {% if route == 'autocomplete-select-implementation' %}aria-current="page"{% endif %}>Select implementation</a>
+                <p class="ws-demo-nav-label">Autocomplete table select</p>
+                <a href="{% url 'autocomplete-table-select-demo' %}" {% if route == 'autocomplete-table-select-demo' %}aria-current="page"{% endif %}>Table select demo</a>
+                <a href="{% url 'autocomplete-table-select-usage' %}" {% if route == 'autocomplete-table-select-usage' %}aria-current="page"{% endif %}>Use the table select</a>
+                <a href="{% url 'autocomplete-table-select-implementation' %}" {% if route == 'autocomplete-table-select-implementation' %}aria-current="page"{% endif %}>Table select implementation</a>
+                <p class="ws-demo-nav-label">Datatable</p>
+                <a href="{% url 'datatable-demo' %}" {% if route == 'datatable-demo' %}aria-current="page"{% endif %}>Datatable demo</a>
+                <a href="{% url 'datatable-usage' %}" {% if route == 'datatable-usage' %}aria-current="page"{% endif %}>Use the datatable</a>
+                <a href="{% url 'datatable-implementation' %}" {% if route == 'datatable-implementation' %}aria-current="page"{% endif %}>Datatable implementation</a>
             </nav>
             <main class="ws-demo-content" id="content">
                 {% block content %}{% endblock %}

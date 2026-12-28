@@ -1,7 +1,9 @@
+import re
+
 from django import forms
 from django.urls import reverse_lazy
 
-from wise_django_widgets.widgets import WSAutocompleteInput, WSAutocompleteSelect
+from wise_django_widgets.widgets import WSAutocompleteInput, WSAutocompleteSelect, WSAutocompleteTableSelect, WSDatatable
 
 from .models import Country
 
@@ -18,14 +20,74 @@ class CountryForm(forms.Form):
     )
 
 
-class CountrySelectForm(forms.Form):
-    country = forms.ModelChoiceField(
+def _country_choice(widget_class, **widget_options):
+    countries = Country.objects.all()
+    return forms.ModelChoiceField(
         label="Country",
-        queryset=Country.objects.all(),
-        widget=WSAutocompleteSelect(
+        queryset=countries,
+        widget=widget_class(
             api_url=reverse_lazy("country-suggestions"),
             page_size=8,
             placeholder="Search for a country",
-            queryset=Country.objects.all(),
+            queryset=countries,
+            **widget_options,
         ),
     )
+
+
+class CountrySelectForm(forms.Form):
+    country = _country_choice(WSAutocompleteSelect)
+
+
+class CountryTableSelectForm(forms.Form):
+    country = _country_choice(
+        WSAutocompleteTableSelect,
+        columns=[("label", "Country"), ("code", "ISO code"), ("region", "Region")],
+    )
+
+
+def _country_row_filters():
+    return [
+        {
+            "key": "region",
+            "label": "Region",
+            "type": "select",
+            "choices": Country.objects.order_by("region").values_list("region", flat=True).distinct().iterator(),
+            "multiple": True,
+        },
+        {"key": "code", "label": "ISO code contains", "type": "text", "placeholder": "For example, JP"},
+    ]
+
+
+class CountryDatatableForm(forms.Form):
+    country = forms.CharField(
+        required=False,
+        widget=WSDatatable(
+            api_url=reverse_lazy("country-rows"),
+            page_size=20,
+            placeholder="Search countries and territories",
+            columns=[
+                ("name", "Country"),
+                {"key": "code", "label": "ISO code", "format": "code"},
+                ("region", "Region"),
+            ],
+            ordering="name",
+            filters=_country_row_filters,
+            detail_url=reverse_lazy("datatable-country-details", args=[0]),
+            edit_url=reverse_lazy("datatable-country-edit", args=[0]),
+            delete_url=reverse_lazy("datatable-country-delete", args=[0]),
+        ),
+    )
+
+
+class CountryRecordForm(forms.ModelForm):
+    class Meta:
+        model = Country
+        fields = ("name", "code", "region")
+        labels = {"code": "Three-letter code"}
+
+    def clean_code(self):
+        code = self.cleaned_data["code"].upper()
+        if not re.fullmatch(r"[A-Z]{3}", code):
+            raise forms.ValidationError("Enter a three-letter country code.")
+        return code

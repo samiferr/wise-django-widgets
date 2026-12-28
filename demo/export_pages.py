@@ -17,33 +17,57 @@ PAGES = {
     "autocomplete-select-demo": "demo/autocomplete_select.html",
     "autocomplete-select-usage": "demo/select_usage.html",
     "autocomplete-select-implementation": "demo/select_implementation.html",
+    "autocomplete-table-select-demo": "demo/autocomplete_table_select.html",
+    "autocomplete-table-select-usage": "demo/table_select_usage.html",
+    "autocomplete-table-select-implementation": "demo/table_select_implementation.html",
+    "datatable-demo": "demo/datatable.html",
+    "datatable-usage": "demo/datatable_usage.html",
+    "datatable-implementation": "demo/datatable_implementation.html",
 }
+
+
+def render_page(output, base_path, route, template, context, args=None):
+    request = HttpRequest()
+    request.path = reverse(route, args=args)
+    request.path_info = request.path.removeprefix(base_path)
+    request.resolver_match = resolve(request.path_info)
+    target = output / request.path_info.lstrip("/") / "index.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(render_to_string(template, context, request=request), encoding="utf-8")
 
 
 def export_pages(output, base_path):
     from rest_framework.renderers import JSONRenderer
 
     from .api import CountrySerializer, CountrySuggestions
-    from .forms import CountryForm, CountrySelectForm
+    from .forms import CountryDatatableForm, CountryForm, CountrySelectForm, CountryTableSelectForm
 
     base_path = "/" + base_path.strip("/") if base_path.strip("/") else ""
     sample_url = f"{base_path}/api/countries.json"
     sample_path = output / "api" / "countries.json"
     sample_path.parent.mkdir(parents=True, exist_ok=True)
 
-    text_form = CountryForm()
-    select_form = CountrySelectForm()
-    forms = {"autocomplete-demo": text_form, "autocomplete-select-demo": select_form}
-    text_widget = text_form.fields["country"].widget
-    text_widget.api_url = sample_url
-    text_widget.template_name = "demo/pages_widget.html"
-    text_widget.attrs.update({
+    form_configs = {
+        "autocomplete-demo": (CountryForm, "demo/pages_widget.html"),
+        "autocomplete-select-demo": (CountrySelectForm, "demo/pages_select_widget.html"),
+        "autocomplete-table-select-demo": (CountryTableSelectForm, "demo/pages_table_select_widget.html"),
+        "datatable-demo": (CountryDatatableForm, "demo/pages_datatable_widget.html"),
+    }
+    forms = {}
+    for route, (form_class, widget_template) in form_configs.items():
+        form = form_class()
+        widget = form.fields["country"].widget
+        widget.api_url = sample_url
+        widget.template_name = widget_template
+        forms[route] = form
+
+    forms["autocomplete-demo"].fields["country"].widget.attrs.update({
         ":aria-invalid": "requiredError ? 'true' : null",
         "aria-describedby": "ws-pages-form-error",
     })
-    select_widget = select_form.fields["country"].widget
-    select_widget.api_url = sample_url
-    select_widget.template_name = "demo/pages_select_widget.html"
+    datatable = forms["datatable-demo"].fields["country"].widget
+    datatable.edit_url = None
+    datatable.delete_url = None
 
     previous_prefix = get_script_prefix()
     try:
@@ -56,18 +80,15 @@ def export_pages(output, base_path):
                 "previous": None,
                 "results": rows,
             }))
+            context = {"pages_export": True, "sample_url": sample_url}
             for route, template in PAGES.items():
-                request = HttpRequest()
-                request.path = reverse(route)
-                request.path_info = request.path.removeprefix(base_path)
-                request.resolver_match = resolve(request.path_info)
-                page_context = {"pages_export": True, "sample_url": sample_url}
-                if route in forms:
-                    page_context["form"] = forms[route]
+                render_page(output, base_path, route, template, {**context, "form": forms.get(route)})
 
-                target = output / request.path_info.lstrip("/") / "index.html"
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(render_to_string(template, page_context, request=request), encoding="utf-8")
+            for row in rows:
+                render_page(
+                    output, base_path, "datatable-country-details", "demo/datatable_details.html",
+                    {**context, "country": row, "country_flag": row["flag_url"]}, args=[row["id"]],
+                )
 
             call_command("collectstatic", interactive=False, ignore=["rest_framework"], verbosity=0)
     finally:

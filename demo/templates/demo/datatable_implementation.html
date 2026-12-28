@@ -1,0 +1,40 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How the datatable works{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSDatatable</code></p>
+    <h1>How the datatable works</h1>
+    <p class="ws-demo-lead">Django renders the table shell and controls. Alpine loads the rows and tracks the current page, search, filters, and ordering.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Render the table structure</h2>
+        <p>The Python widget normalizes column definitions before passing them to the template. It shares that normalization with the table select. Django renders headers and controls from the configuration, and Alpine fills the rows using the API data. Dotted and double-underscore keys can read nested fields.</p>
+        {% verbatim %}<pre><code>&lt;span data-column-key="{{ column.key }}" data-format="{{ column.format }}"&gt;
+    &lt;span x-text="cellValue(item, $el.parentElement.dataset.columnKey,
+                                $el.parentElement.dataset.format)"&gt;&lt;/span&gt;
+&lt;/span&gt;</code></pre>{% endverbatim %}
+    </section>
+
+    <section>
+        <h2>Replace old queries and append the next page</h2>
+        <p>Typing debounces the first-page request. Sorting and applying filters start a new request immediately. Each refresh cancels the pending timer and aborts the old fetch. Alpine checks the abort signal after loading the JSON before it changes the table.</p>
+        <pre><code>const data = await loadPage(url, controller.signal);
+if (controller.signal.aborted) return;
+if (!Array.isArray(data.results)) throw new Error('Invalid table response');
+const next = data.next ? new URL(data.next, url).href : null;
+this.items = append ? [...this.items, ...data.results] : data.results;</code></pre>
+        <p>Scroll and <strong>Load more</strong> both use the returned <code>next</code> URL. During a page request, the loading flag prevents a second request for the same page. The active sort header exposes its direction using <code>aria-sort</code>.</p>
+    </section>
+
+    <section>
+        <h2>Apply filters and render record actions</h2>
+        <p>The filter drawer uses a native <code>dialog</code>. Opening it restores the applied values. Apply reads the controls and refreshes the first page, while Close keeps the current results. The widget substitutes each row’s escaped ID into the action URL configured by the Django app.</p>
+        <p>The local demo validates record changes with a Django model form and requires POST from a confirmation page to delete. GitHub Pages reads the same dataset as static JSON, applies its search, sorting, and filters in the browser, and links to exported country details.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'datatable-demo' %}">Back to the datatable demo <span aria-hidden="true">→</span></a></div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "demo/base.html" %}
+
+{% block title %}Delete {{ country.name }}{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <h1>Delete {{ country.name }}?</h1>
+</div>
+<section class="ws-demo-card ws-demo-record">
+    <p>This removes <strong>{{ country.name }}</strong> from the local demo dataset.</p>
+    <form method="post" class="ws-demo-record-actions">
+        {% csrf_token %}
+        <button type="submit" class="ws-demo-submit ws-demo-submit--danger">Delete country</button>
+        <a href="{% url 'datatable-demo' %}">Cancel</a>
+    </form>
+</section>
+{% endblock %}

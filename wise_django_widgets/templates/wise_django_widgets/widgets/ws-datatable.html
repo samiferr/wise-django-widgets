@@ -1,0 +1,139 @@
+<div
+    class="ws-datatable{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"
+    x-data="{% block component %}wsDatatable{% endblock %}"
+    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter']"
+    data-api-url="{{ widget.api_url }}"
+    data-page-size="{{ widget.page_size }}"
+    data-ordering="{{ widget.ordering }}"
+    data-infinite-scroll="{{ widget.infinite_scroll|yesno:'true,false' }}"
+    data-loading-delay="{{ widget.loading_delay }}"
+>
+    <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default_if_none:'' }}"
+           {% if widget.attrs.id %}id="{{ widget.attrs.id }}-value"{% endif %}
+           {% if widget.attrs.form %}form="{{ widget.attrs.form }}"{% endif %}
+           {% if widget.attrs.disabled %}disabled{% endif %}>
+
+    {% if widget.searchable or widget.filters %}
+        <div class="ws-datatable__toolbar">
+            {% if widget.searchable %}
+                <div class="ws-datatable__search">
+                    <input type="search" class="ws-datatable__control ws-datatable__search-input"
+                           {% if widget.attrs.id %}id="{{ widget.attrs.id }}"{% endif %}
+                           aria-label="Search rows" placeholder="{{ widget.placeholder }}" autocomplete="off"
+                           x-ref="search" @input="onSearchInput($event)" @compositionend="onSearchInput($event)"
+                           @keydown.enter.prevent>
+                    <button type="button" class="ws-datatable__clear" aria-label="Clear search"
+                            x-show="query" x-cloak @click="clearSearch()"><span aria-hidden="true">&times;</span></button>
+                </div>
+            {% endif %}
+            {% if widget.filters %}
+                <button type="button" class="ws-datatable__button" aria-haspopup="dialog"
+                        :aria-controls="$id('ws-datatable-filters')" @click="openFilters()">
+                    {{ widget.filter_dialog_title }}
+                    <span x-show="Object.keys(filters).length" x-cloak x-text="Object.keys(filters).length"></span>
+                </button>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if widget.filters %}
+        <dialog class="ws-datatable__filters" x-ref="filters" :id="$id('ws-datatable-filters')"
+                :aria-labelledby="$id('ws-datatable-filter-title')" @click.self="$el.close()">
+            <div class="ws-datatable__filter-body">
+                <div class="ws-datatable__filter-header">
+                    <h2 :id="$id('ws-datatable-filter-title')">{{ widget.filter_dialog_title }}</h2>
+                    <button type="button" class="ws-datatable__button" @click="$refs.filters.close()">{{ widget.close_filters_label }}</button>
+                </div>
+                {% for filter in widget.filters %}
+                    <div class="ws-datatable__filter-field {{ filter.css_class }}">
+                        <label :for="$id('ws-datatable-filter', {{ forloop.counter0 }})">{{ filter.label }}</label>
+                        {% if filter.select %}
+                            <select class="ws-datatable__control" data-filter-key="{{ filter.key }}"
+                                    :id="$id('ws-datatable-filter', {{ forloop.counter0 }})"
+                                    {% if filter.multiple %}multiple{% endif %}
+                                    {% with widget=filter %}{% include "django/forms/widgets/attrs.html" %}{% endwith %}>
+                                {% if not filter.multiple %}<option value="">{{ filter.empty_label }}</option>{% endif %}
+                                {% for value, label in filter.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                            </select>
+                        {% else %}
+                            <input type="{{ filter.type }}" class="ws-datatable__control" data-filter-key="{{ filter.key }}"
+                                   :id="$id('ws-datatable-filter', {{ forloop.counter0 }})"
+                                   placeholder="{{ filter.placeholder }}" @keydown.enter.prevent="applyFilters()"
+                                   {% with widget=filter %}{% include "django/forms/widgets/attrs.html" %}{% endwith %}>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <div class="ws-datatable__filter-actions">
+                    <button type="button" class="ws-datatable__button" @click="clearFilters()">{{ widget.clear_filters_label }}</button>
+                    <button type="button" class="ws-datatable__button ws-datatable__button--primary" @click="applyFilters()">{{ widget.apply_filters_label }}</button>
+                </div>
+            </div>
+        </dialog>
+    {% endif %}
+
+    <div class="ws-datatable__viewport" x-ref="scroll" @scroll.passive="maybeLoadMore()"
+         tabindex="0" role="region" aria-label="Scrollable data table">
+        <table class="ws-datatable__table" aria-label="Data table" :aria-busy="loading ? 'true' : 'false'">
+            <thead>
+                <tr>
+                    {% for column in widget.columns %}
+                        <th scope="col" class="{{ column.css_class }}" data-align="{{ column.align }}"
+                            {% if column.width %}style="width: {{ column.width }}"{% endif %}
+                            {% if widget.orderable and column.orderable != False %}
+                                data-sort-key="{{ column.key }}" :aria-sort="sortDirection($el.dataset.sortKey)"
+                            {% endif %}>
+                            {% if widget.orderable and column.orderable != False %}
+                                <button type="button" class="ws-datatable__sort" data-sort-key="{{ column.key }}"
+                                        @click="sortBy($el.dataset.sortKey)">
+                                    {{ column.label }} <span aria-hidden="true" x-text="sortIndicator($el.parentElement.dataset.sortKey)"></span>
+                                </button>
+                            {% else %}
+                                {{ column.label }}
+                            {% endif %}
+                        </th>
+                    {% endfor %}
+                    {% if widget.detail_url or widget.edit_url or widget.delete_url %}<th scope="col">Actions</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                <template x-for="(item, index) in items" :key="item.id ?? index">
+                    <tr>
+                        {% for column in widget.columns %}
+                            <td class="{{ column.css_class }}" data-align="{{ column.align }}">
+                                <span class="ws-datatable__cell-value" data-column-key="{{ column.key }}" data-format="{{ column.format }}">
+                                    {% if forloop.first %}
+                                        <template x-if="item.flag_url">
+                                            <img class="ws-autocomplete__option-flag" :src="item.flag_url" alt="" width="24" height="16" loading="lazy" @error="$el.hidden = true">
+                                        </template>
+                                    {% endif %}
+                                    <span x-text="cellValue(item, $el.parentElement.dataset.columnKey, $el.parentElement.dataset.format)"></span>
+                                </span>
+                            </td>
+                        {% endfor %}
+                        {% if widget.detail_url or widget.edit_url or widget.delete_url %}
+                            <td>
+                                <div class="ws-datatable__actions" x-show="item.id != null">
+                                    {% if widget.detail_url %}<a data-url="{{ widget.detail_url }}" :href="actionUrl($el.dataset.url, item.id)">Details</a>{% endif %}
+                                    {% if widget.edit_url %}<a data-url="{{ widget.edit_url }}" :href="actionUrl($el.dataset.url, item.id)">Edit</a>{% endif %}
+                                    {% if widget.delete_url %}<a class="ws-datatable__danger" data-url="{{ widget.delete_url }}" :href="actionUrl($el.dataset.url, item.id)">Delete</a>{% endif %}
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="ws-datatable__footer">
+        <p role="status" x-cloak x-show="items.length" x-text="'Showing ' + items.length + ' of ' + count"></p>
+        <p role="status" x-cloak x-show="showLoading">{{ widget.loading_message }}</p>
+        <p role="status" x-cloak x-show="!loading && !error && !items.length">{{ widget.empty_message }}</p>
+        <p role="status" x-cloak x-show="!loading && !error && items.length && !nextUrl">{{ widget.end_message }}</p>
+        <p class="ws-datatable__danger" role="alert" x-cloak x-show="error" x-text="error"></p>
+        <button type="button" class="ws-datatable__button" x-ref="more" x-cloak x-show="nextUrl"
+                :aria-disabled="loading ? 'true' : 'false'" @click="loadMore()"
+                x-text="error ? 'Retry loading more' : 'Load more'"></button>
+        <button type="button" class="ws-datatable__button" x-cloak x-show="error && !nextUrl" @click="refresh()">Retry</button>
+    </div>
+</div>

@@ -1,0 +1,35 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How the autocomplete table select works{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSAutocompleteTableSelect</code></p>
+    <h1>How the table select works</h1>
+    <p class="ws-demo-lead">The table select reuses the single-select form behavior and gives each suggestion a row with configurable columns.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Normalize the column definitions</h2>
+        <p>The Python widget converts strings, pairs, and dictionaries to a list of <code>key</code> and <code>label</code> values. Django uses each label in a column header and passes the matching key to Alpine as a data attribute.</p>
+        {% verbatim %}<pre><code>{% for column in widget.columns %}
+    &lt;th scope="col"&gt;{{ column.label }}&lt;/th&gt;
+{% endfor %}</code></pre>{% endverbatim %}
+    </section>
+
+    <section>
+        <h2>Read each cell from its API row</h2>
+        <p>Alpine checks for the complete key first. For nested fields it follows the dot-separated or double-underscore path. Values render through <code>x-text</code>, so HTML characters in a result appear as text.</p>
+        {% verbatim %}<pre><code>&lt;span data-column-key="{{ column.key }}"
+      x-text="cellValue(item, $el.dataset.columnKey)"&gt;&lt;/span&gt;</code></pre>{% endverbatim %}
+    </section>
+
+    <section>
+        <h2>Navigate and select an entire row</h2>
+        <p>The combobox points to the grid with <code>aria-controls</code>. Arrow keys move the active row while focus stays in the search input. Clicking a row or pressing Enter commits the record ID to the hidden field and displays the record’s <code>label</code>.</p>
+        <p><code>ws-base.min.js</code> handles search, pagination, and navigation. <code>ws-autocomplete-select.js</code> handles committing the ID and restoring saved choices. <code>ws-base.min.css</code> includes the table layout and sticky column headers.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-table-select-demo' %}">Back to the table select demo <span aria-hidden="true">→</span></a></div>
+{% endblock %}

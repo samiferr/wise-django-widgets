@@ -5,6 +5,31 @@
         return response.json();
     }
 
+    function firstPageUrl(apiUrl, { pageSize, search, ordering, filters = {} }) {
+        const url = new URL(apiUrl, document.baseURI);
+        for (const [key, values] of Object.entries(filters)) {
+            url.searchParams.delete(key);
+            for (const value of values) url.searchParams.append(key, value);
+        }
+        url.searchParams.set('page', '1');
+        url.searchParams.set('page_size', pageSize);
+        if (search) url.searchParams.set('search', search);
+        else url.searchParams.delete('search');
+        if (ordering) url.searchParams.set('ordering', ordering);
+        return url;
+    }
+
+    function cellValue(item, key, format) {
+        const value = Object.hasOwn(item, key) ? item[key] : key.split(/\.|__/).reduce(
+            (object, part) => object != null && Object.hasOwn(object, part) ? object[part] : undefined,
+            item,
+        );
+        const text = value == null ? '' : String(value);
+        if (format === 'uppercase') return text.toUpperCase();
+        if (format === 'lowercase') return text.toLowerCase();
+        return text;
+    }
+
     function wsAutocompleteBase(loadSuggestions = requestSuggestions, overrides = {}) {
         const component = {
             query: '',
@@ -17,6 +42,7 @@
             error: '',
             debounceTimer: null,
             abortController: null,
+            cellValue,
 
             init() {
                 this.query = this.$el.querySelector('[x-ref="input"]').value;
@@ -94,15 +120,8 @@
 
             search() {
                 const { apiUrl, pageSize } = this.$root.dataset;
-                const url = new URL(apiUrl, document.baseURI);
-                url.searchParams.set('page', '1');
-                url.searchParams.set('page_size', pageSize);
-                if (this.query && this.query !== this.selected?.label) {
-                    url.searchParams.set('search', this.query);
-                } else {
-                    url.searchParams.delete('search');
-                }
-                this.fetchPage(url);
+                const search = this.query === this.selected?.label ? '' : this.query;
+                this.fetchPage(firstPageUrl(apiUrl, { pageSize, search }));
             },
 
             async fetchPage(url, append = false) {
@@ -207,4 +226,5 @@
     }
 
     window.wsAutocompleteBase = wsAutocompleteBase;
+    window.wsTableData = { requestSuggestions, firstPageUrl, cellValue };
 })();
