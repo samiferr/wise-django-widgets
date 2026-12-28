@@ -279,8 +279,11 @@
 
 .ws-demo-card,
 .ws-demo-notes {
-    border: 1px solid var(--ws-divider);
     background: var(--ws-panel);
+}
+
+.ws-demo-notes {
+    border: 1px solid var(--ws-divider);
 }
 
 .ws-demo-card-header,
