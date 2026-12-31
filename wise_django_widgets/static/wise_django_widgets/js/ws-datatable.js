@@ -153,7 +153,7 @@ document.addEventListener('alpine:init', () => {
                 let rows = [];
                 let count;
                 let extraPages = 3; // An edited row may have moved down the sort order.
-                const missing = () => target.kind !== 'delete' && !rows.some(row => String(row.id) === target.id);
+                const missing = () => target.kind === 'edit' && !rows.some(row => String(row.id) === target.id);
                 do {
                     const page = await this.requestPage(url, controller.signal);
                     if (controller.signal.aborted) return;
@@ -187,6 +187,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         focusRow({ kind, id, index, nextId }) {
+            // A new record has no row to return to. The closed dialog gives the focus back to its button.
+            if (kind === 'create') return;
+
             // Leave the focus alone if the user has since moved elsewhere.
             const active = document.activeElement;
             if (active && active !== document.body && !this.$refs.scroll.contains(active)) return;
@@ -285,10 +288,19 @@ document.addEventListener('alpine:init', () => {
             this.refresh();
         },
 
+        // The create form opens in a centred dialog, and the row actions in the sidebar.
+        panel(kind) {
+            return kind === 'create'
+                ? { dialog: this.$refs.createDialog, content: this.$refs.createContent }
+                : { dialog: this.$refs.sidebar, content: this.$refs.sidebarContent };
+        },
+
         openSidebar(event, kind, id) {
             // Leave modified clicks to the browser, so a link can open in a new tab or window.
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            const config = this.$refs.sidebar.dataset;
+            const { dialog } = this.panel(kind);
+            if (!dialog) return;
+            const config = dialog.dataset;
             const template = config[`${kind}Url`];
             if (!template) return;
             event.preventDefault();
@@ -297,10 +309,11 @@ document.addEventListener('alpine:init', () => {
             this.activeRowId = null;
             this.sidebarKind = kind;
             this.sidebarId = id;
-            this.sidebarUrl = this.actionUrl(template, id);
+            this.sidebarUrl = id == null ? template : this.actionUrl(template, id);
             this.sidebarTitle = config[`${kind}Title`];
-            this.sidebarPageUrl = config[`${kind}Page`] ? this.actionUrl(config[`${kind}Page`], id) : null;
-            this.$refs.sidebar.showModal();
+            const page = config[`${kind}Page`];
+            this.sidebarPageUrl = page ? (id == null ? page : this.actionUrl(page, id)) : null;
+            dialog.showModal();
             this.loadSidebar();
         },
 
@@ -311,7 +324,7 @@ document.addEventListener('alpine:init', () => {
             const action = control.dataset.sidebarAction;
             if (action === 'close') {
                 event.preventDefault();
-                this.$refs.sidebar.close();
+                this.panel(this.sidebarKind).dialog.close();
             } else {
                 this.openSidebar(event, action, this.sidebarId);
             }
@@ -328,7 +341,7 @@ document.addEventListener('alpine:init', () => {
             // A template keeps a <form> in the fragment, even when the table is inside another form.
             const template = document.createElement('template');
             template.innerHTML = html;
-            this.$refs.sidebarContent.replaceChildren(template.content);
+            this.panel(this.sidebarKind).content.replaceChildren(template.content);
         },
 
         async loadSidebar() {
@@ -369,7 +382,8 @@ document.addEventListener('alpine:init', () => {
             const url = new URL(form.getAttribute('action') || this.sidebarUrl, new URL(this.sidebarUrl, window.location.href));
             const body = new FormData(form, event.submitter);
             const version = this.sidebarVersion;
-            const kind = this.sidebarKind === 'delete' ? 'delete' : 'edit';
+            const kind = ['create', 'delete'].includes(this.sidebarKind) ? this.sidebarKind : 'edit';
+            const { dialog, content } = this.panel(this.sidebarKind);
             const id = String(this.sidebarId);
             this.sidebarSaving = true;
             clearTimeout(this.sidebarTimer);
@@ -385,10 +399,10 @@ document.addEventListener('alpine:init', () => {
                     headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                 });
                 if (response.status === 204) {
-                    if (version === this.sidebarVersion) this.$refs.sidebar.close();
+                    if (version === this.sidebarVersion) dialog.close();
                     this.pendingReload = this.reloadTarget(kind, id);
-                    const { savedMessage, deletedMessage } = this.$root.dataset;
-                    this.successMessage = kind === 'delete' ? deletedMessage : savedMessage;
+                    const { savedMessage, deletedMessage, createdMessage } = this.$root.dataset;
+                    this.successMessage = { create: createdMessage, delete: deletedMessage }[kind] ?? savedMessage;
                     this.reload();
                     return;
                 }
@@ -396,7 +410,7 @@ document.addEventListener('alpine:init', () => {
                 const html = await this.readFragment(response);
                 if (version !== this.sidebarVersion) return;
                 this.showFragment(html);
-                this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();
+                content.querySelector('[aria-invalid="true"]')?.focus();
             } catch {
                 if (version !== this.sidebarVersion) return;
                 this.saveError = 'Could not save. Try again.';
@@ -412,7 +426,8 @@ document.addEventListener('alpine:init', () => {
             this.sidebarRequest?.abort();
             this.sidebarRequest = null;
             this.sidebarVersion += 1;
-            this.$refs.sidebarContent.replaceChildren();
+            this.$refs.sidebarContent?.replaceChildren();
+            this.$refs.createContent?.replaceChildren();
             this.sidebarError = '';
             this.saveError = '';
             this.sidebarLoading = false;

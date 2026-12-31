@@ -43,11 +43,13 @@ this.items = append ? [...this.items, ...data.results] : data.results;</code></p
 
     <section>
         <h2>Share one sidebar between three actions</h2>
-        <p>The sidebar is a second native <code>dialog</code>, rendered only when a sidebar URL is set. It provides the focus trap, Escape, and backdrop. The template stores each action's URL, title, and page link in data attributes, so one method opens all three.</p>
+        <p>The sidebar is a second native <code>dialog</code>, rendered only when a sidebar URL is set. It provides the focus trap, Escape, and backdrop. The template stores each action's URL, title, and page link in data attributes, so one method opens all three. The create form uses a third, centred <code>dialog</code> with the same header, states, and submit handling. <code>panel(kind)</code> picks the dialog and content element to work with.</p>
         <pre><code>openSidebar(event, kind, id) {
     // Leave modified clicks to the browser, so a link can open in a new tab or window.
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const config = this.$refs.sidebar.dataset;
+    const { dialog } = this.panel(kind);
+    if (!dialog) return;
+    const config = dialog.dataset;
     const template = config[`${kind}Url`];
     if (!template) return;
     ...</code></pre>
@@ -61,7 +63,7 @@ this.items = append ? [...this.items, ...data.results] : data.results;</code></p
     // A template keeps a &lt;form&gt; in the fragment, even when the table is inside another form.
     const template = document.createElement('template');
     template.innerHTML = html;
-    this.$refs.sidebarContent.replaceChildren(template.content);
+    this.panel(this.sidebarKind).content.replaceChildren(template.content);
 }</code></pre>
         <p>The table is a form widget, so it often sits inside a <code>&lt;form&gt;</code>. Assigning <code>innerHTML</code> there would drop the fragment's own form, and <strong>Save</strong> would submit the outer one.</p>
     </section>
@@ -70,7 +72,7 @@ this.items = append ? [...this.items, ...data.results] : data.results;</code></p
         <h2>Submit a form in place</h2>
         <p>The content element listens for <code>submit</code>. For a <code>post</code> form, it stops the event there and sends the fields, the clicked button, and Django's CSRF token with <code>fetch</code>. The form posts to its <code>action</code>, or to the fragment's URL when it has none. The submit button is disabled until the answer arrives.</p>
         <pre><code>if (response.status === 204) {
-    if (version === this.sidebarVersion) this.$refs.sidebar.close();
+    if (version === this.sidebarVersion) dialog.close();
     this.pendingReload = this.reloadTarget(kind, id);
     ...
     this.reload();
@@ -80,7 +82,7 @@ if (!response.ok &amp;&amp; response.status !== 422) throw new Error('Could not 
 const html = await this.readFragment(response);
 if (version !== this.sidebarVersion) return;
 this.showFragment(html);
-this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();</code></pre>
+content.querySelector('[aria-invalid="true"]')?.focus();</code></pre>
         <p>Closing the sidebar does not abort a save, because the server may already be processing it. <code>sidebarVersion</code> changes on every close, so a late answer cannot overwrite a newer sidebar. The table still reloads when the save succeeds.</p>
     </section>
 
@@ -97,11 +99,15 @@ this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();</code
 
     <section>
         <h2>Run the demo locally and on GitHub Pages</h2>
-        <p>The local demo saves through a Django model form. Its sidebar views reuse the full-page edit and delete views and answer <code>204</code>:</p>
+        <p>The local demo saves through a Django model form. Its sidebar and dialog views reuse the full-page views and answer <code>204</code>:</p>
         <pre><code>class SidebarSaveMixin:
     def form_valid(self, form):
         super().form_valid(form)
         return HttpResponse(status=204)
+
+
+class CountryCreateDialog(SidebarSaveMixin, CountryCreate):
+    template_name = "demo/datatable_edit_sidebar.html"
 
 
 class CountryEditSidebar(SidebarSaveMixin, CountryEdit):
@@ -110,7 +116,7 @@ class CountryEditSidebar(SidebarSaveMixin, CountryEdit):
 
 class CountryDeleteSidebar(SidebarSaveMixin, CountryDelete):
     template_name = "demo/datatable_delete_sidebar.html"</code></pre>
-        <p>GitHub Pages reads the same dataset as static JSON and applies search, sorting, and filters in the browser. The export renders the detail pages and sidebar fragments for every country. A static host cannot accept a POST, so the edit and delete buttons there are disabled.</p>
+        <p>GitHub Pages reads the same dataset as static JSON and applies search, sorting, and filters in the browser. The export renders the detail pages and sidebar fragments for every country, and the create form. A static host cannot accept a POST, so the save and delete buttons there are disabled.</p>
     </section>
 </article>
 <div class="ws-demo-next"><a href="{% url 'datatable-demo' %}">Back to the datatable demo <span aria-hidden="true">→</span></a></div>

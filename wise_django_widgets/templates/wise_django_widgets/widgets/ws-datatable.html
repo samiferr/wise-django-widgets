@@ -1,7 +1,7 @@
 <div
     class="ws-datatable{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"
     x-data="{% block component %}wsDatatable{% endblock %}"
-    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter', 'ws-datatable-sidebar-title']"
+    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter', 'ws-datatable-sidebar-title', 'ws-datatable-create-title']"
     data-api-url="{{ widget.api_url }}"
     data-page-size="{{ widget.page_size }}"
     data-ordering="{{ widget.ordering }}"
@@ -9,13 +9,14 @@
     data-loading-delay="{{ widget.loading_delay }}"
     data-saved-message="{{ widget.saved_message }}"
     data-deleted-message="{{ widget.deleted_message }}"
+    data-created-message="{{ widget.created_message }}"
 >
     <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default_if_none:'' }}"
            {% if widget.attrs.id %}id="{{ widget.attrs.id }}-value"{% endif %}
            {% if widget.attrs.form %}form="{{ widget.attrs.form }}"{% endif %}
            {% if widget.attrs.disabled %}disabled{% endif %}>
 
-    {% if widget.searchable or widget.filters %}
+    {% if widget.searchable or widget.filters or widget.has_create %}
         <div class="ws-datatable__toolbar">
             {% if widget.searchable %}
                 <div class="ws-datatable__search">
@@ -34,6 +35,14 @@
                     {{ widget.filter_dialog_title }}
                     <span x-show="Object.keys(filters).length" x-cloak x-text="Object.keys(filters).length"></span>
                 </button>
+            {% endif %}
+            {% if widget.create_dialog_url %}
+                <a class="ws-datatable__button ws-datatable__button--primary ws-datatable__create" data-action="create"
+                   href="{{ widget.create_url|default:widget.create_dialog_url }}" aria-haspopup="dialog"
+                   @click="openSidebar($event, 'create')">{{ widget.create_label }}</a>
+            {% elif widget.create_url %}
+                <a class="ws-datatable__button ws-datatable__button--primary ws-datatable__create" data-action="create"
+                   href="{{ widget.create_url }}">{{ widget.create_label }}</a>
             {% endif %}
         </div>
     {% endif %}
@@ -73,33 +82,21 @@
         </dialog>
     {% endif %}
 
+    {% if widget.create_dialog_url %}
+        <dialog class="ws-datatable__dialog" x-ref="createDialog" :aria-labelledby="$id('ws-datatable-create-title')"
+                @click.self="$el.close()" @close="resetSidebar()"
+                data-create-url="{{ widget.create_dialog_url }}" data-create-title="{{ widget.create_title }}" data-create-page="{{ widget.create_url }}">
+            {% include "wise_django_widgets/widgets/ws-datatable-panel.html" with title_id="ws-datatable-create-title" content_ref="createContent" close_expression="$refs.createDialog.close()" %}
+        </dialog>
+    {% endif %}
+
     {% if widget.has_sidebar %}
         <dialog class="ws-datatable__sidebar" x-ref="sidebar" :aria-labelledby="$id('ws-datatable-sidebar-title')"
                 @click.self="$el.close()" @close="resetSidebar()"
                 {% if widget.detail_sidebar_url %}data-details-url="{{ widget.detail_sidebar_url }}" data-details-title="{{ widget.detail_title }}" data-details-page="{{ widget.detail_url }}"{% endif %}
                 {% if widget.edit_sidebar_url %}data-edit-url="{{ widget.edit_sidebar_url }}" data-edit-title="{{ widget.edit_title }}" data-edit-page="{{ widget.edit_url }}"{% endif %}
                 {% if widget.delete_sidebar_url %}data-delete-url="{{ widget.delete_sidebar_url }}" data-delete-title="{{ widget.delete_title }}" data-delete-page="{{ widget.delete_url }}"{% endif %}>
-            <div class="ws-datatable__sidebar-body">
-                <div class="ws-datatable__sidebar-header">
-                    <h2 :id="$id('ws-datatable-sidebar-title')" x-text="sidebarTitle"></h2>
-                    <a x-cloak x-show="sidebarPageUrl" :href="sidebarPageUrl">Open full page</a>
-                    <button type="button" class="ws-datatable__button" @click="$refs.sidebar.close()">Close</button>
-                </div>
-                <p class="ws-datatable__progress" role="status" x-cloak x-show="showSidebarLoading">
-                    <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.loading_message }}
-                </p>
-                <div x-cloak x-show="sidebarError">
-                    <p class="ws-datatable__danger" role="alert" x-text="sidebarError"></p>
-                    <button type="button" class="ws-datatable__button" @click="loadSidebar()">Retry</button>
-                </div>
-                <p class="ws-datatable__progress ws-datatable__progress--saving" role="status" x-cloak x-show="showSaving">
-                    <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.saving_message }}
-                </p>
-                <p class="ws-datatable__danger" role="alert" x-cloak x-show="saveError" x-text="saveError"></p>
-                <div class="ws-datatable__sidebar-content" x-ref="sidebarContent"
-                     :aria-busy="sidebarLoading || sidebarSaving ? 'true' : 'false'"
-                     @click="onSidebarClick($event)" @submit="submitSidebar($event)"></div>
-            </div>
+            {% include "wise_django_widgets/widgets/ws-datatable-panel.html" with title_id="ws-datatable-sidebar-title" content_ref="sidebarContent" close_expression="$refs.sidebar.close()" %}
         </dialog>
     {% endif %}
 

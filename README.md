@@ -10,7 +10,7 @@ Extra widgets for Django forms, built with Django, Django REST Framework, Alpine
 
 `WSAutocompleteTableSelect` ports `OrcaTableDropdownInput`. It displays configurable columns in a table and submits the selected row’s ID.
 
-`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links. Set `detail_sidebar_url`, `edit_sidebar_url`, or `delete_sidebar_url` to a view that renders an HTML fragment with a Django template, and that row action opens in a wide sidebar on the right. A sidebar form saves in place: answer `204` to close the sidebar and reload the table in place, with focus on the edited row (or the next row after a delete) and a success message.
+`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links. Set `detail_sidebar_url`, `edit_sidebar_url`, or `delete_sidebar_url` to a view that renders an HTML fragment with a Django template, and that row action opens in a wide sidebar on the right. A sidebar form saves in place: answer `204` to close the sidebar and reload the table in place, with focus on the edited row (or the next row after a delete) and a success message. Set `create_dialog_url` to add a toolbar button that opens a create form the same way, in a centred dialog.
 
 ## Run the demo
 

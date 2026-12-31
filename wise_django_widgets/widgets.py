@@ -129,6 +129,11 @@ class WSDatatable(_WidgetMedia, forms.Widget):
         edit_title="Edit",
         delete_sidebar_url=None,
         delete_title="Delete",
+        create_url=None,
+        create_dialog_url=None,
+        create_title="Add record",
+        create_label="Add",
+        created_message="Record created",
         empty_message="No results found",
         loading_message="Loading…",
         loading_delay=300,
@@ -154,6 +159,8 @@ class WSDatatable(_WidgetMedia, forms.Widget):
         self.detail_sidebar_url = detail_sidebar_url
         self.edit_sidebar_url = edit_sidebar_url
         self.delete_sidebar_url = delete_sidebar_url
+        self.create_url = create_url
+        self.create_dialog_url = create_dialog_url
         self.filterable = filterable
         self.filters = next((source for source in (
             filters, filter_attributes, filter_fields, getattr(columns, "filters", None)
@@ -175,6 +182,9 @@ class WSDatatable(_WidgetMedia, forms.Widget):
             "detail_title": detail_title,
             "edit_title": edit_title,
             "delete_title": delete_title,
+            "create_title": create_title,
+            "create_label": create_label,
+            "created_message": created_message,
             "filter_dialog_title": filter_dialog_title,
             "apply_filters_label": apply_filters_label,
             "clear_filters_label": clear_filters_label,
@@ -196,8 +206,13 @@ class WSDatatable(_WidgetMedia, forms.Widget):
                 "detail_sidebar_url", "edit_sidebar_url", "delete_sidebar_url",
             )
         }
+        create_url = str(self.create_url) if self.create_url else ""
+        create_dialog_url = str(self.create_dialog_url) if self.create_dialog_url else ""
         context["widget"].update(
             self.options,
+            create_url=create_url,
+            create_dialog_url=create_dialog_url,
+            has_create=bool(create_url or create_dialog_url),
             api_url=str(self.api_url),
             columns=self.columns,
             filters=filters,

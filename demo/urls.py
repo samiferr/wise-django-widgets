@@ -3,7 +3,7 @@ from django.views.generic import TemplateView
 
 from .api import CountryRows, CountrySuggestionDetail, CountrySuggestions
 from .forms import CountryTableSelectForm
-from .views import CountryCreate, CountryDelete, CountryDeleteSidebar, CountryDetails, CountryEdit, CountryEditSidebar, CountrySidebar, autocomplete_demo, autocomplete_select_demo, datatable_demo
+from .views import CountryCreate, CountryCreateDialog, CountryDelete, CountryDeleteSidebar, CountryDetails, CountryEdit, CountryEditSidebar, CountrySidebar, autocomplete_demo, autocomplete_select_demo, datatable_demo
 
 
 urlpatterns = [
@@ -35,6 +35,7 @@ urlpatterns = [
     path("datatable/docs/usage/", TemplateView.as_view(template_name="demo/datatable_usage.html"), name="datatable-usage"),
     path("datatable/docs/implementation/", TemplateView.as_view(template_name="demo/datatable_implementation.html"), name="datatable-implementation"),
     path("datatable/countries/create/", CountryCreate.as_view(), name="datatable-country-create"),
+    path("datatable/countries/create/dialog/", CountryCreateDialog.as_view(), name="datatable-country-create-dialog"),
     path("datatable/countries/<int:pk>/", CountryDetails.as_view(), name="datatable-country-details"),
     path("datatable/countries/<int:pk>/sidebar/", CountrySidebar.as_view(), name="datatable-country-sidebar"),
     path("datatable/countries/<int:pk>/edit/", CountryEdit.as_view(), name="datatable-country-edit"),
