@@ -186,12 +186,12 @@ class CountryEditSidebar(UpdateView):
     &lt;button type="submit"&gt;Save&lt;/button&gt;
     &lt;button type="button" data-sidebar-action="close"&gt;Cancel&lt;/button&gt;
 &lt;/form&gt;</code></pre>{% endverbatim %}
-        <p>The sidebar submits the form in place, including file fields. After saving, the table reloads from the first page and keeps the search, filters, and ordering. If the form is invalid, <code>UpdateView</code> renders the fragment again and its errors appear in the sidebar.</p>
+        <p>The sidebar submits the form in place, including file fields. After saving, the table reloads its loaded rows and keeps the scroll position, search, filters, and ordering. Focus returns to the edited row, and a success message appears. If the change moved or filtered the row out of view, focus goes to the row now in its place. If the form is invalid, <code>UpdateView</code> renders the fragment again and its errors appear in the sidebar.</p>
     </section>
 
     <section>
         <h2>Delete a record</h2>
-        <p>Show a confirmation form on GET and delete on POST.</p>
+        <p>Show a confirmation form on GET and delete on POST. After the reload, focus moves to the next row, or to the previous row when you delete the last one. The sidebar treats a form as a delete when the <code>delete</code> action opened it.</p>
         {% verbatim %}<pre><code># views.py
 class CountryDeleteSidebar(DeleteView):
     model = Country
@@ -247,7 +247,10 @@ class CountryDeleteSidebar(DeleteView):
                 <tr><td><code>detail_title</code>, <code>edit_title</code>, <code>delete_title</code></td><td><code>Details</code>, <code>Edit</code>, <code>Delete</code></td><td>Sidebar headings.</td></tr>
                 <tr><td><code>empty_message</code></td><td><code>No results found</code></td><td>Shown with no rows.</td></tr>
                 <tr><td><code>loading_message</code></td><td><code>Loading…</code></td><td>Shown while rows or a fragment load.</td></tr>
-                <tr><td><code>loading_delay</code></td><td><code>300</code></td><td>Milliseconds before the table shows the loading message.</td></tr>
+                <tr><td><code>loading_delay</code></td><td><code>0</code></td><td>Milliseconds before the table shows its loading state.</td></tr>
+                <tr><td><code>loading_min_duration</code></td><td><code>300</code></td><td>Milliseconds a loading state stays visible. <code>0</code> removes the minimum.</td></tr>
+                <tr><td><code>saving_message</code></td><td><code>Saving…</code></td><td>Shown while a sidebar form saves.</td></tr>
+                <tr><td><code>saved_message</code>, <code>deleted_message</code></td><td><code>Changes saved</code>, <code>Record deleted</code></td><td>Success messages shown after the rows reload.</td></tr>
                 <tr><td><code>end_message</code></td><td><code>No more data</code></td><td>Shown after the last row.</td></tr>
                 <tr><td><code>filter_dialog_title</code></td><td><code>Filters</code></td><td>Filter button and drawer heading.</td></tr>
                 <tr><td><code>apply_filters_label</code>, <code>clear_filters_label</code>, <code>close_filters_label</code></td><td><code>Apply</code>, <code>Clear</code>, <code>Close</code></td><td>Filter drawer buttons.</td></tr>

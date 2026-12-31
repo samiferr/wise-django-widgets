@@ -71,8 +71,9 @@ this.items = append ? [...this.items, ...data.results] : data.results;</code></p
         <p>The content element listens for <code>submit</code>. For a <code>post</code> form, it stops the event there and sends the fields, the clicked button, and Django's CSRF token with <code>fetch</code>. The form posts to its <code>action</code>, or to the fragment's URL when it has none. The submit button is disabled until the answer arrives.</p>
         <pre><code>if (response.status === 204) {
     if (version === this.sidebarVersion) this.$refs.sidebar.close();
-    this.refresh();
-    this.$refs.scroll.focus();
+    this.pendingReload = this.reloadTarget(kind, id);
+    ...
+    this.reload();
     return;
 }
 if (!response.ok &amp;&amp; response.status !== 422) throw new Error('Could not save');
@@ -81,6 +82,17 @@ if (version !== this.sidebarVersion) return;
 this.showFragment(html);
 this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();</code></pre>
         <p>Closing the sidebar does not abort a save, because the server may already be processing it. <code>sidebarVersion</code> changes on every close, so a late answer cannot overwrite a newer sidebar. The table still reloads when the save succeeds.</p>
+    </section>
+
+    <section>
+        <h2>Reload without losing your place</h2>
+        <p><code>refresh</code> starts again from the top for a new search, sort, or filter. After a save, <code>reload</code> keeps the old rows under a loading overlay, fetches pages until it has as many rows as before, then swaps them in at once. For an edit it reads up to three more pages to find a row that moved down.</p>
+        <p><code>reloadTarget</code> records the changed row, its position, and the row after it before the request. <code>focusRow</code> then focuses the same action on the edited row, or on the next row after a delete, falling back to the row now at that position. It highlights that row and leaves focus alone if you have moved elsewhere. The success message appears once the new rows are on screen. If reloading fails, the old rows stay and <strong>Retry</strong> reloads them.</p>
+    </section>
+
+    <section>
+        <h2>Show every loading state</h2>
+        <p>Loading rows, opening the sidebar, and saving each show a spinner. <code>holdLoading</code> keeps it on screen for at least <code>loading_min_duration</code>, so a fast response does not just flicker. Appending a page shows its spinner below the table and is not held back.</p>
     </section>
 
     <section>
