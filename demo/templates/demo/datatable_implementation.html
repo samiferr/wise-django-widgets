@@ -6,17 +6,18 @@
 <div class="ws-demo-intro">
     <p class="ws-demo-kicker"><code>WSDatatable</code></p>
     <h1>How the datatable works</h1>
-    <p class="ws-demo-lead">Django renders the table shell and controls. Alpine loads the rows and tracks the current page, search, filters, and ordering.</p>
+    <p class="ws-demo-lead">Django renders the table shell, the controls, and the sidebar content. Alpine loads rows and fragments and tracks what is on screen.</p>
 </div>
 
 <article class="ws-demo-guide">
     <section>
         <h2>Render the table structure</h2>
-        <p>The Python widget normalizes column definitions before passing them to the template. It shares that normalization with the table select. Django renders headers and controls from the configuration, and Alpine fills the rows using the API data. Dotted and double-underscore keys can read nested fields.</p>
+        <p>The Python widget normalizes column and filter definitions before passing them to the template. It shares column normalization with the table select. Django renders headers and controls from the configuration, and Alpine fills the rows using the API data. Dotted and double-underscore keys read nested fields.</p>
         {% verbatim %}<pre><code>&lt;span data-column-key="{{ column.key }}" data-format="{{ column.format }}"&gt;
     &lt;span x-text="cellValue(item, $el.parentElement.dataset.columnKey,
                                 $el.parentElement.dataset.format)"&gt;&lt;/span&gt;
 &lt;/span&gt;</code></pre>{% endverbatim %}
+        <p>Cell values are written with <code>x-text</code>, so API data is shown as text and never read as HTML.</p>
     </section>
 
     <section>
@@ -31,9 +32,85 @@ this.items = append ? [...this.items, ...data.results] : data.results;</code></p
     </section>
 
     <section>
-        <h2>Apply filters and render record actions</h2>
-        <p>The filter drawer uses a native <code>dialog</code>. Opening it restores the applied values. Apply reads the controls and refreshes the first page, while Close keeps the current results. The widget substitutes each row’s escaped ID into the action URL configured by the Django app.</p>
-        <p>The local demo validates record changes with a Django model form and requires POST from a confirmation page to delete. GitHub Pages reads the same dataset as static JSON, applies its search, sorting, and filters in the browser, and links to exported country details.</p>
+        <h2>Apply filters</h2>
+        <p>The filter drawer is a native <code>dialog</code>. Opening it restores the applied values. <strong>Apply</strong> reads the controls and refreshes the first page, while <strong>Close</strong> keeps the current results. Each value becomes a query parameter, repeated for a multiple select.</p>
+    </section>
+
+    <section>
+        <h2>Build the row actions</h2>
+        <p>The widget turns a reversed <code>/0/</code> segment into <code>{id}</code>, and Alpine puts each row's escaped ID in its place. A sidebar action is still a link: its <code>href</code> is the full page, or the fragment when there is no page. A plain click opens the sidebar. A click with Ctrl, Command, Shift, or Alt is left to the browser.</p>
+    </section>
+
+    <section>
+        <h2>Share one sidebar between three actions</h2>
+        <p>The sidebar is a second native <code>dialog</code>, rendered only when a sidebar URL is set. It provides the focus trap, Escape, and backdrop. The template stores each action's URL, title, and page link in data attributes, so one method opens all three.</p>
+        <pre><code>openSidebar(event, kind, id) {
+    // Leave modified clicks to the browser, so a link can open in a new tab or window.
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const config = this.$refs.sidebar.dataset;
+    const template = config[`${kind}Url`];
+    if (!template) return;
+    ...</code></pre>
+        <p>Clicks inside the content are handled in one place. An element with <code>data-sidebar-action</code> closes the sidebar or calls <code>openSidebar</code> again with the same record ID.</p>
+    </section>
+
+    <section>
+        <h2>Insert the HTML that Django rendered</h2>
+        <p>Opening an action fetches its fragment. A new request aborts the previous one, and a response that is a whole document, such as a login page after a redirect, is rejected. The HTML is parsed in a <code>template</code> element and then moved into the sidebar.</p>
+        <pre><code>showFragment(html) {
+    // A template keeps a &lt;form&gt; in the fragment, even when the table is inside another form.
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    this.$refs.sidebarContent.replaceChildren(template.content);
+}</code></pre>
+        <p>The table is a form widget, so it often sits inside a <code>&lt;form&gt;</code>. Assigning <code>innerHTML</code> there would drop the fragment's own form, and <strong>Save</strong> would submit the outer one.</p>
+    </section>
+
+    <section>
+        <h2>Submit a form in place</h2>
+        <p>The content element listens for <code>submit</code>. For a <code>post</code> form, it stops the event there and sends the fields, the clicked button, and Django's CSRF token with <code>fetch</code>. The form posts to its <code>action</code>, or to the fragment's URL when it has none. The submit button is disabled until the answer arrives.</p>
+        <pre><code>if (response.status === 204) {
+    if (version === this.sidebarVersion) this.$refs.sidebar.close();
+    this.pendingReload = this.reloadTarget(kind, id);
+    ...
+    this.reload();
+    return;
+}
+if (!response.ok &amp;&amp; response.status !== 422) throw new Error('Could not save');
+const html = await this.readFragment(response);
+if (version !== this.sidebarVersion) return;
+this.showFragment(html);
+this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();</code></pre>
+        <p>Closing the sidebar does not abort a save, because the server may already be processing it. <code>sidebarVersion</code> changes on every close, so a late answer cannot overwrite a newer sidebar. The table still reloads when the save succeeds.</p>
+    </section>
+
+    <section>
+        <h2>Reload without losing your place</h2>
+        <p><code>refresh</code> starts again from the top for a new search, sort, or filter. After a save, <code>reload</code> keeps the old rows under a loading overlay, fetches pages until it has as many rows as before, then swaps them in at once. For an edit it reads up to three more pages to find a row that moved down.</p>
+        <p><code>reloadTarget</code> records the changed row, its position, and the row after it before the request. <code>focusRow</code> then focuses the same action on the edited row, or on the next row after a delete, falling back to the row now at that position. It highlights that row and leaves focus alone if you have moved elsewhere. The success message appears once the new rows are on screen. If reloading fails, the old rows stay and <strong>Retry</strong> reloads them.</p>
+    </section>
+
+    <section>
+        <h2>Show loading states only when slow</h2>
+        <p>Loading rows, opening the sidebar, and saving each start a timer. A spinner appears only if the work is still running after <code>loading_delay</code>, so a fast response does not flicker. The content is shown as soon as it arrives. The submit button is disabled at once, to prevent saving twice.</p>
+    </section>
+
+    <section>
+        <h2>Run the demo locally and on GitHub Pages</h2>
+        <p>The local demo saves through a Django model form. Its sidebar views reuse the full-page edit and delete views and answer <code>204</code>:</p>
+        <pre><code>class SidebarSaveMixin:
+    def form_valid(self, form):
+        super().form_valid(form)
+        return HttpResponse(status=204)
+
+
+class CountryEditSidebar(SidebarSaveMixin, CountryEdit):
+    template_name = "demo/datatable_edit_sidebar.html"
+
+
+class CountryDeleteSidebar(SidebarSaveMixin, CountryDelete):
+    template_name = "demo/datatable_delete_sidebar.html"</code></pre>
+        <p>GitHub Pages reads the same dataset as static JSON and applies search, sorting, and filters in the browser. The export renders the detail pages and sidebar fragments for every country. A static host cannot accept a POST, so the edit and delete buttons there are disabled.</p>
     </section>
 </article>
 <div class="ws-demo-next"><a href="{% url 'datatable-demo' %}">Back to the datatable demo <span aria-hidden="true">→</span></a></div>

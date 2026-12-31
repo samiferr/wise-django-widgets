@@ -1,0 +1,12 @@
+<div class="ws-demo-record">
+    <h3>Delete {{ country.name }}?</h3>
+    <p>This removes <strong>{{ country.name }}</strong> from the local demo dataset.</p>
+    <form method="post">
+        {% if not pages_export %}{% csrf_token %}{% endif %}
+        <div class="ws-demo-record-actions">
+            <button type="submit" class="ws-demo-submit ws-demo-submit--danger"{% if pages_export %} disabled{% endif %}>Delete country</button>
+            <button type="button" class="ws-datatable__button" data-sidebar-action="close">Cancel</button>
+        </div>
+    </form>
+    {% if pages_export %}<p>This static preview cannot save changes. Run the demo locally to try it.</p>{% endif %}
+</div>

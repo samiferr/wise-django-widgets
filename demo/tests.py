@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.forms import CharField, Form
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from wise_django_widgets.widgets import WSAutocompleteInput, WSAutocompleteSelect, WSAutocompleteTableSelect, WSDatatable
@@ -198,6 +198,50 @@ class DemoTests(TestCase):
         self.assertRedirects(self.client.post(delete), datatable)
         self.assertFalse(Country.objects.filter(pk=country.pk).exists())
 
+    def test_datatable_sidebar_returns_an_html_fragment(self):
+        japan = Country.objects.get(code="JPN")
+        response = self.client.get(reverse("datatable-country-sidebar", args=[japan.pk]))
+        self.assertContains(response, "<h3>Japan</h3>", html=True)
+        self.assertContains(response, 'data-sidebar-action="edit"')
+        self.assertNotContains(response, "<html")
+        demo = self.client.get(reverse("datatable-demo"))
+        for action, path in (("details", "sidebar"), ("edit", "edit/sidebar"), ("delete", "delete/sidebar")):
+            self.assertContains(demo, f'data-{action}-url="/datatable/countries/{{id}}/{path}/"')
+        self.assertContains(demo, 'class="ws-datatable__sidebar"')
+
+    def test_datatable_sidebar_is_optional(self):
+        html = WSDatatable(api_url="/records/", detail_url="/records/0/").render("table", None)
+        self.assertNotIn("ws-datatable__sidebar", html)
+        self.assertNotIn("openSidebar", html)
+        html = WSDatatable(api_url="/records/", detail_sidebar_url="/records/0/panel/").render("table", None)
+        self.assertIn('data-url="/records/{id}/panel/"', html)
+        self.assertIn('data-details-page=""', html)
+        self.assertNotIn("data-edit-url", html)
+
+    def test_datatable_sidebar_edits_and_deletes_records(self):
+        client = Client(enforce_csrf_checks=True)
+        country = Country.objects.create(name="Example", code="ZZZ", region="Example region")
+        edit = reverse("datatable-country-edit-sidebar", args=[country.pk])
+        delete = reverse("datatable-country-delete-sidebar", args=[country.pk])
+
+        response = client.get(edit)
+        self.assertContains(response, 'value="Example"')
+        self.assertNotContains(response, "<html")
+        token = {"csrfmiddlewaretoken": str(response.context["csrf_token"])}
+        data = {"name": "Updated", "code": "ZZZ", "region": "Example region"}
+        self.assertEqual(client.post(edit, data).status_code, 403)
+
+        invalid = client.post(edit, {**data, **token, "code": "1"})
+        self.assertContains(invalid, "Enter a three-letter country code.")
+        self.assertNotContains(invalid, "<html")
+        self.assertEqual(client.post(edit, {**data, **token}).status_code, 204)
+        self.assertTrue(Country.objects.filter(pk=country.pk, name="Updated").exists())
+
+        self.assertContains(client.get(delete), "Delete Updated?")
+        self.assertTrue(Country.objects.filter(pk=country.pk).exists())
+        self.assertEqual(client.post(delete, token).status_code, 204)
+        self.assertFalse(Country.objects.filter(pk=country.pk).exists())
+
     def test_pages_export_uses_project_prefix_and_contains_world_data(self):
         with TemporaryDirectory() as directory:
             output = Path(directory)
@@ -238,5 +282,13 @@ class DemoTests(TestCase):
             japan = next(row for row in countries["results"] if row["code"] == "JPN")
             record = output / "datatable" / "countries" / str(japan["id"]) / "index.html"
             self.assertIn("Japan", record.read_text(encoding="utf-8"))
+            fragment = (record.parent / "sidebar" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Japan", fragment)
+            self.assertNotIn("<html", fragment)
+            for action in ("edit", "delete"):
+                form = (record.parent / action / "sidebar" / "index.html").read_text(encoding="utf-8")
+                self.assertIn("static preview cannot save", form)
+                self.assertIn(" disabled", form)
+                self.assertNotIn("csrfmiddlewaretoken", form)
             self.assertTrue((output / "static" / "demo" / "fonts" / "JetBrainsMono-OFL.txt").is_file())
             self.assertFalse((output / "static" / "rest_framework").exists())

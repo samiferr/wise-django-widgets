@@ -248,6 +248,7 @@
 .ws-datatable__footer,
 .ws-datatable__actions,
 .ws-datatable__filter-header,
+.ws-datatable__sidebar-header,
 .ws-datatable__filter-actions {
     display: flex;
     flex-wrap: wrap;
@@ -319,8 +320,13 @@
     outline-offset: -3px;
 }
 
+.ws-datatable__frame {
+    position: relative;
+}
+
 .ws-datatable__viewport {
     max-height: var(--ws-datatable-height);
+    scroll-padding-block-start: 2.5rem;
     overflow: auto;
     border: 1.5px solid var(--ws-autocomplete-border);
     background: var(--ws-panel, #fff);
@@ -394,11 +400,13 @@
 }
 
 .ws-datatable__footer p,
-.ws-datatable__filter-header h2 {
+.ws-datatable__filter-header h2,
+.ws-datatable__sidebar-header h2 {
     margin: 0;
 }
 
-.ws-datatable__filters {
+.ws-datatable__filters,
+.ws-datatable__sidebar {
     box-sizing: border-box;
     inset: 0 0 0 auto;
     width: min(24rem, 100%);
@@ -412,11 +420,17 @@
     color: inherit;
 }
 
-.ws-datatable__filters::backdrop {
+.ws-datatable__sidebar {
+    width: min(48rem, 100%);
+}
+
+.ws-datatable__filters::backdrop,
+.ws-datatable__sidebar::backdrop {
     background: rgb(17 17 17 / 70%);
 }
 
-.ws-datatable__filter-body {
+.ws-datatable__filter-body,
+.ws-datatable__sidebar-body {
     display: grid;
     gap: 1rem;
     padding: 1rem;
@@ -426,7 +440,96 @@
     justify-content: space-between;
 }
 
+.ws-datatable__sidebar-body {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+}
+
+.ws-datatable__sidebar-header > button {
+    margin-inline-start: auto;
+}
+
 .ws-datatable__filter-field label {
     display: block;
     margin-bottom: 0.25rem;
+}
+
+.ws-datatable__viewport--busy {
+    min-height: 7rem;
+}
+
+.ws-datatable__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    background: rgb(127 127 127 / 18%);
+    cursor: progress;
+}
+
+.ws-datatable__loading .ws-datatable__progress {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ws-autocomplete-border);
+    background: var(--ws-panel, #fff);
+}
+
+.ws-datatable .ws-datatable__progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.ws-datatable__spinner {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--ws-autocomplete-border);
+    border-top-color: var(--ws-primary, #0e8420);
+    border-radius: 50%;
+    animation: ws-datatable-spin 0.7s linear infinite;
+}
+
+@keyframes ws-datatable-spin {
+    to { transform: rotate(1turn); }
+}
+
+.ws-datatable__table tbody tr.ws-datatable__row--active {
+    background: var(--ws-info-fill, #e5eff9);
+    box-shadow: inset 3px 0 0 var(--ws-focus, #0f6dcc);
+}
+
+.ws-datatable__toasts {
+    position: fixed;
+    z-index: 30;
+    inset: auto 1rem 1rem auto;
+    max-width: calc(100% - 2rem);
+}
+
+.ws-datatable__toast {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--ws-success, #0e6b1c);
+    color: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+
+.ws-datatable__toast button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-datatable__spinner {
+        animation-duration: 2s;
+    }
 }

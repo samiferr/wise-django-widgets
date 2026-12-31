@@ -6,13 +6,13 @@
 <div class="ws-demo-intro">
     <p class="ws-demo-kicker"><code>WSDatatable</code></p>
     <h1>Use the datatable</h1>
-    <p class="ws-demo-lead">Render a paginated DRF list as a searchable, sortable table.</p>
+    <p class="ws-demo-lead">Render a paginated DRF list as a searchable, sortable table, and show, edit, or delete records in a sidebar.</p>
 </div>
 
 <article class="ws-demo-guide">
     <section>
         <h2>Connect a list endpoint</h2>
-        <p>Install the app as shown in the <a href="{% url 'autocomplete-usage' %}">widget setup guide</a>. Return a DRF page with <code>count</code>, <code>results</code>, and <code>next</code>. Include a unique <code>id</code> on each row if you use record links.</p>
+        <p>Install the app as shown in the <a href="{% url 'autocomplete-usage' %}">widget setup guide</a>. Return a DRF page with <code>count</code>, <code>results</code>, and <code>next</code>. Include a unique <code>id</code> on each row if you use row actions.</p>
         <pre><code>from rest_framework import generics
 from rest_framework.filters import OrderingFilter, SearchFilter
 
@@ -34,7 +34,7 @@ class CountryRows(generics.ListAPIView):
         rows = super().get_queryset()
         regions = self.request.query_params.getlist("region")
         return rows.filter(region__in=regions) if regions else rows</code></pre>
-        <p>The widget sends <code>search</code>, <code>ordering</code>, <code>page</code>, and <code>page_size</code>. Add an ID tie-breaker to ordering when paginating on columns with repeated values, as the demo API does.</p>
+        <p>The widget sends <code>search</code>, <code>ordering</code>, <code>page</code>, <code>page_size</code>, and one parameter for each filter. <code>AutocompletePagination</code> caps <code>page_size</code> at 50. Add an ID tie-breaker to ordering when paginating on columns with repeated values, as the demo API does.</p>
     </section>
 
     <section>
@@ -56,22 +56,205 @@ class CountryTableForm(forms.Form):
                 {"key": "code", "label": "ISO code", "format": "code"},
                 ("region", "Region"),
             ],
-            filters=[{
-                "key": "region", "type": "select", "multiple": True,
-                "choices": ["Africa", "Americas", "Asia", "Europe", "Oceania"],
-            }],
-            detail_url="/countries/{id}/",
         ),
     )</code></pre>
-        <p>Render <code>form.countries</code> in the page. Load <code>form.media.css</code> in the head and <code>form.media.js</code> before the closing body tag. If you already load Alpine, load <code>ws-base.min.js</code> and then <code>ws-datatable.js</code> before it.</p>
+        {% verbatim %}<pre><code>&lt;head&gt;
+    {{ form.media.css }}
+&lt;/head&gt;
+&lt;body&gt;
+    {{ form.countries }}
+    {{ form.media.js }}
+&lt;/body&gt;</code></pre>{% endverbatim %}
+        <p>If you already load Alpine, load <code>ws-base.min.js</code> and then <code>ws-datatable.js</code> before it, and keep <code>form.media.css</code>.</p>
     </section>
 
     <section>
-        <h2>Configure columns, filters, and record links</h2>
-        <p>Columns accept strings, pairs, or dictionaries with a <code>key</code> and <code>label</code>. The widget supports nested keys such as <code>capital.name</code>, plus <code>align</code>, <code>width</code>, <code>css_class</code>, and <code>format</code>. Formats include <code>code</code>, <code>badge</code>, <code>uppercase</code>, and <code>lowercase</code>. Use <code>visible=False</code> to omit a column or <code>orderable=False</code> to display a header without sorting.</p>
-        <p>Filters use the configured <code>key</code> as a query parameter. A multiple select sends repeated values, such as <code>region=Asia&amp;region=Europe</code>. Text inputs, selects, booleans, numbers, and dates are supported. Use <code>choices</code> or a queryset for select options, and implement the corresponding lookups on the API.</p>
-        <p>Supply <code>detail_url</code>, <code>edit_url</code>, and <code>delete_url</code> to show those row actions. Use <code>{id}</code> as the replacement marker or reverse a route with <code>args=[0]</code>. Point deletion links at a confirmation page that deletes on POST.</p>
-        <p><code>searchable</code> and <code>orderable</code> toggle the built-in controls. <code>infinite_scroll=False</code> keeps <strong>Load more</strong> available for manual paging. <code>loading_delay</code> controls when the loading message appears, in milliseconds.</p>
+        <h2>Configure columns</h2>
+        <p>A column is a string, a <code>(key, label)</code> pair, or a dictionary. A key can read a nested field, such as <code>capital.name</code> or <code>capital__name</code>. If the first column's row has a <code>flag_url</code>, the flag appears next to its value.</p>
+        <table>
+            <thead><tr><th scope="col">Dictionary key</th><th scope="col">Effect</th></tr></thead>
+            <tbody>
+                <tr><td><code>key</code>, <code>label</code></td><td>The field to read and the header text.</td></tr>
+                <tr><td><code>format</code></td><td><code>code</code>, <code>badge</code>, <code>uppercase</code>, or <code>lowercase</code>.</td></tr>
+                <tr><td><code>align</code></td><td><code>left</code>, <code>center</code>, or <code>right</code>.</td></tr>
+                <tr><td><code>width</code>, <code>css_class</code></td><td>A CSS width for the header, and a class for the header and cells.</td></tr>
+                <tr><td><code>orderable</code></td><td><code>False</code> shows the header without sorting.</td></tr>
+                <tr><td><code>visible</code></td><td><code>False</code> leaves the column out.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Add filters</h2>
+        <p>Filters appear in a drawer opened from the toolbar. Pass a list, a dictionary keyed by parameter name, or a function that returns either. A function is called each time the widget renders, so database choices stay current.</p>
+        <pre><code>def country_filters():
+    return [
+        {
+            "key": "region", "label": "Region", "type": "select", "multiple": True,
+            "choices": Country.objects.order_by("region")
+                       .values_list("region", flat=True).distinct(),
+        },
+        {"key": "code", "label": "ISO code contains", "type": "text",
+         "placeholder": "For example, JP"},
+    ]
+
+
+WSDatatable(..., filters=country_filters)</code></pre>
+        <p>The types are <code>text</code>, <code>search</code>, <code>number</code>, <code>date</code>, <code>datetime</code>, <code>time</code>, <code>select</code>, <code>choice</code>, and <code>boolean</code>. A select takes <code>choices</code> or a <code>queryset</code> (with optional <code>value_attr</code> and <code>label_attr</code>), and <code>empty_label</code> names its blank option. Use <code>attrs</code> for extra HTML attributes and <code>enabled=False</code> to turn a filter off.</p>
+        <p>Each filter sends its <code>key</code> as a query parameter. A multiple select repeats it, such as <code>region=Asia&amp;region=Europe</code>. Your API must apply the matching lookups:</p>
+        <pre><code>def get_queryset(self):
+    rows = super().get_queryset()
+    regions = self.request.query_params.getlist("region")
+    if regions:
+        rows = rows.filter(region__in=regions)
+    code = self.request.query_params.get("code", "").strip()
+    if code:
+        rows = rows.filter(code__icontains=code)
+    return rows</code></pre>
+    </section>
+
+    <section>
+        <h2>Link row actions to pages</h2>
+        <p><code>detail_url</code>, <code>edit_url</code>, and <code>delete_url</code> add <strong>Details</strong>, <strong>Edit</strong>, and <strong>Delete</strong> links to each row. Write <code>{id}</code> where the row ID goes, or reverse a route with <code>args=[0]</code>. Point the delete link at a confirmation page that deletes on POST.</p>
+        <pre><code>WSDatatable(
+    ...,
+    detail_url="/countries/{id}/",
+    edit_url=reverse_lazy("country-edit", args=[0]),
+    delete_url=reverse_lazy("country-delete", args=[0]),
+)</code></pre>
+    </section>
+
+    <section>
+        <h2>Open row actions in a sidebar</h2>
+        <p>Add <code>detail_sidebar_url</code>, <code>edit_sidebar_url</code>, or <code>delete_sidebar_url</code> to open that action in a wide sidebar on the right. Each is independent, so you can use the sidebar for some actions and pages for others.</p>
+        <pre><code>WSDatatable(
+    ...,
+    detail_url="/countries/{id}/",                 # optional full page
+    detail_sidebar_url=reverse_lazy("country-sidebar", args=[0]),
+    detail_title="Country details",
+    edit_sidebar_url=reverse_lazy("country-edit-sidebar", args=[0]),
+    edit_title="Edit country",
+    delete_sidebar_url=reverse_lazy("country-delete-sidebar", args=[0]),
+    delete_title="Delete country",
+)</code></pre>
+        <pre><code># urls.py
+urlpatterns = [
+    path("countries/&lt;int:pk&gt;/sidebar/", CountrySidebar.as_view(), name="country-sidebar"),
+    path("countries/&lt;int:pk&gt;/edit/sidebar/", CountryEditSidebar.as_view(), name="country-edit-sidebar"),
+    path("countries/&lt;int:pk&gt;/delete/sidebar/", CountryDeleteSidebar.as_view(), name="country-delete-sidebar"),
+]</code></pre>
+        <p>Each view renders a Django template as an <strong>HTML fragment</strong>: no <code>&lt;html&gt;</code> element and no base layout. The sidebar closes with <strong>Close</strong>, Escape, or a click outside it. When the matching page URL is set, the sidebar links to it, and Ctrl-click or Command-click on the row action opens that page in a new tab.</p>
+    </section>
+
+    <section>
+        <h2>Show record details</h2>
+        {% verbatim %}<pre><code># views.py
+class CountrySidebar(DetailView):
+    model = Country
+    template_name = "countries/sidebar.html"
+
+# countries/sidebar.html
+&lt;h3&gt;{{ country.name }}&lt;/h3&gt;
+&lt;p&gt;{{ country.region }}&lt;/p&gt;
+&lt;button type="button" data-sidebar-action="edit"&gt;Edit&lt;/button&gt;
+&lt;button type="button" data-sidebar-action="delete"&gt;Delete&lt;/button&gt;</code></pre>{% endverbatim %}
+        <p>To share the markup with the full page, move it into a template and <code>include</code> it in both.</p>
+    </section>
+
+    <section>
+        <h2>Edit a record</h2>
+        {% verbatim %}<pre><code># views.py
+from django.http import HttpResponse
+from django.urls import reverse_lazy
+from django.views.generic import UpdateView
+
+
+class CountryEditSidebar(UpdateView):
+    model = Country
+    fields = ["name", "region"]
+    template_name = "countries/edit_sidebar.html"
+    success_url = reverse_lazy("countries")  # required by the view, never followed
+
+    def form_valid(self, form):
+        super().form_valid(form)
+        return HttpResponse(status=204)  # close the sidebar and reload the rows
+
+# countries/edit_sidebar.html
+&lt;form method="post"&gt;
+    {% csrf_token %}
+    {{ form }}
+    &lt;button type="submit"&gt;Save&lt;/button&gt;
+    &lt;button type="button" data-sidebar-action="close"&gt;Cancel&lt;/button&gt;
+&lt;/form&gt;</code></pre>{% endverbatim %}
+        <p>The sidebar submits the form in place, including file fields. After saving, the table reloads its loaded rows and keeps the scroll position, search, filters, and ordering. Focus returns to the edited row, and a success message appears. If the change moved or filtered the row out of view, focus goes to the row now in its place. If the form is invalid, <code>UpdateView</code> renders the fragment again and its errors appear in the sidebar.</p>
+    </section>
+
+    <section>
+        <h2>Delete a record</h2>
+        <p>Show a confirmation form on GET and delete on POST. After the reload, focus moves to the next row, or to the previous row when you delete the last one. The sidebar treats a form as a delete when the <code>delete</code> action opened it.</p>
+        {% verbatim %}<pre><code># views.py
+class CountryDeleteSidebar(DeleteView):
+    model = Country
+    template_name = "countries/delete_sidebar.html"
+    success_url = reverse_lazy("countries")
+
+    def form_valid(self, form):
+        super().form_valid(form)
+        return HttpResponse(status=204)
+
+# countries/delete_sidebar.html
+&lt;p&gt;Delete {{ country.name }}?&lt;/p&gt;
+&lt;form method="post"&gt;
+    {% csrf_token %}
+    &lt;button type="submit"&gt;Delete&lt;/button&gt;
+    &lt;button type="button" data-sidebar-action="close"&gt;Cancel&lt;/button&gt;
+&lt;/form&gt;</code></pre>{% endverbatim %}
+    </section>
+
+    <section>
+        <h2>Follow the fragment rules</h2>
+        <table>
+            <thead><tr><th scope="col">Response</th><th scope="col">What the sidebar does</th></tr></thead>
+            <tbody>
+                <tr><td>GET: <code>200</code> with a fragment</td><td>Shows it.</td></tr>
+                <tr><td>GET: any error, or a whole HTML document</td><td>Shows an error with <strong>Retry</strong>.</td></tr>
+                <tr><td>POST: <code>204</code></td><td>Closes and reloads the table.</td></tr>
+                <tr><td>POST: <code>200</code> or <code>422</code> with a fragment</td><td>Replaces the content, to show validation errors.</td></tr>
+                <tr><td>POST: anything else</td><td>Keeps what the user typed and asks them to try again.</td></tr>
+            </tbody>
+        </table>
+        <p>Do not redirect after saving. The browser follows the redirect, receives a whole page, and reports a failed save even though the record changed.</p>
+        <p>Set <code>data-sidebar-action</code> on an element to <code>details</code>, <code>edit</code>, or <code>delete</code> to switch to that action for the same record, or to <code>close</code> to close the sidebar. An action works only if its sidebar URL is set.</p>
+        <p>Apply the same login and permission checks as on your full pages. Fragments are inserted as HTML, so serve them from your own views and keep template autoescaping on. <code>&lt;script&gt;</code> elements in a fragment do not run, so load any script the fragment needs with the page. Element IDs in a fragment should not repeat IDs on the page; a form <code>prefix</code> avoids that.</p>
+    </section>
+
+    <section>
+        <h2>All options</h2>
+        <table>
+            <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>api_url</code></td><td>required</td><td>The paginated list endpoint.</td></tr>
+                <tr><td><code>columns</code></td><td>one <code>label</code> column</td><td>The columns to show.</td></tr>
+                <tr><td><code>page_size</code></td><td><code>20</code></td><td>Rows per request.</td></tr>
+                <tr><td><code>ordering</code></td><td><code>""</code></td><td>Initial sort, such as <code>-name</code>.</td></tr>
+                <tr><td><code>orderable</code></td><td><code>True</code></td><td>Sort by clicking headers.</td></tr>
+                <tr><td><code>searchable</code></td><td><code>True</code></td><td>Show the search box.</td></tr>
+                <tr><td><code>placeholder</code></td><td><code>Search...</code></td><td>Search box hint.</td></tr>
+                <tr><td><code>infinite_scroll</code></td><td><code>True</code></td><td>Load more while scrolling. <strong>Load more</strong> stays available either way.</td></tr>
+                <tr><td><code>filters</code></td><td><code>None</code></td><td>Filter definitions. <code>filterable=False</code> hides them.</td></tr>
+                <tr><td><code>detail_url</code>, <code>edit_url</code>, <code>delete_url</code></td><td><code>None</code></td><td>Full pages for row actions.</td></tr>
+                <tr><td><code>detail_sidebar_url</code>, <code>edit_sidebar_url</code>, <code>delete_sidebar_url</code></td><td><code>None</code></td><td>Fragments for the sidebar.</td></tr>
+                <tr><td><code>detail_title</code>, <code>edit_title</code>, <code>delete_title</code></td><td><code>Details</code>, <code>Edit</code>, <code>Delete</code></td><td>Sidebar headings.</td></tr>
+                <tr><td><code>empty_message</code></td><td><code>No results found</code></td><td>Shown with no rows.</td></tr>
+                <tr><td><code>loading_message</code></td><td><code>Loading…</code></td><td>Shown while rows or a fragment load.</td></tr>
+                <tr><td><code>loading_delay</code></td><td><code>300</code></td><td>Loading rows, loading the sidebar, and saving show a spinner only if they take longer than this many milliseconds. <code>0</code> shows it at once.</td></tr>
+                <tr><td><code>saving_message</code></td><td><code>Saving…</code></td><td>Shown while a sidebar form saves.</td></tr>
+                <tr><td><code>saved_message</code>, <code>deleted_message</code></td><td><code>Changes saved</code>, <code>Record deleted</code></td><td>Success messages shown after the rows reload.</td></tr>
+                <tr><td><code>end_message</code></td><td><code>No more data</code></td><td>Shown after the last row.</td></tr>
+                <tr><td><code>filter_dialog_title</code></td><td><code>Filters</code></td><td>Filter button and drawer heading.</td></tr>
+                <tr><td><code>apply_filters_label</code>, <code>clear_filters_label</code>, <code>close_filters_label</code></td><td><code>Apply</code>, <code>Clear</code>, <code>Close</code></td><td>Filter drawer buttons.</td></tr>
+            </tbody>
+        </table>
     </section>
 </article>
 <div class="ws-demo-next"><a href="{% url 'datatable-implementation' %}">See how the datatable works <span aria-hidden="true">→</span></a></div>

@@ -40,7 +40,7 @@ def export_pages(output, base_path):
     from rest_framework.renderers import JSONRenderer
 
     from .api import CountrySerializer, CountrySuggestions
-    from .forms import CountryDatatableForm, CountryForm, CountrySelectForm, CountryTableSelectForm
+    from .forms import CountryDatatableForm, CountryForm, CountryRecordForm, CountrySelectForm, CountryTableSelectForm
 
     base_path = "/" + base_path.strip("/") if base_path.strip("/") else ""
     sample_url = f"{base_path}/api/countries.json"
@@ -84,11 +84,17 @@ def export_pages(output, base_path):
             for route, template in PAGES.items():
                 render_page(output, base_path, route, template, {**context, "form": forms.get(route)})
 
+            record_pages = {
+                "datatable-country-details": "demo/datatable_details.html",
+                "datatable-country-sidebar": "demo/datatable_sidebar.html",
+                "datatable-country-edit-sidebar": "demo/datatable_edit_sidebar.html",
+                "datatable-country-delete-sidebar": "demo/datatable_delete_sidebar.html",
+            }
             for row in rows:
-                render_page(
-                    output, base_path, "datatable-country-details", "demo/datatable_details.html",
-                    {**context, "country": row, "country_flag": row["flag_url"]}, args=[row["id"]],
-                )
+                record = {**context, "country": row, "country_flag": row["flag_url"]}
+                record["form"] = CountryRecordForm(initial=row)
+                for route, template in record_pages.items():
+                    render_page(output, base_path, route, template, record, args=[row["id"]])
 
             call_command("collectstatic", interactive=False, ignore=["rest_framework"], verbosity=0)
     finally:

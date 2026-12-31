@@ -123,9 +123,18 @@ class WSDatatable(_WidgetMedia, forms.Widget):
         detail_url=None,
         edit_url=None,
         delete_url=None,
+        detail_sidebar_url=None,
+        detail_title="Details",
+        edit_sidebar_url=None,
+        edit_title="Edit",
+        delete_sidebar_url=None,
+        delete_title="Delete",
         empty_message="No results found",
         loading_message="Loading…",
         loading_delay=300,
+        saving_message="Saving…",
+        saved_message="Changes saved",
+        deleted_message="Record deleted",
         end_message="No more data",
         filters=None,
         filter_attributes=None,
@@ -142,6 +151,9 @@ class WSDatatable(_WidgetMedia, forms.Widget):
         self.detail_url = detail_url
         self.edit_url = edit_url
         self.delete_url = delete_url
+        self.detail_sidebar_url = detail_sidebar_url
+        self.edit_sidebar_url = edit_sidebar_url
+        self.delete_sidebar_url = delete_sidebar_url
         self.filterable = filterable
         self.filters = next((source for source in (
             filters, filter_attributes, filter_fields, getattr(columns, "filters", None)
@@ -156,7 +168,13 @@ class WSDatatable(_WidgetMedia, forms.Widget):
             "empty_message": empty_message,
             "loading_message": loading_message,
             "loading_delay": loading_delay,
+            "saving_message": saving_message,
+            "saved_message": saved_message,
+            "deleted_message": deleted_message,
             "end_message": end_message,
+            "detail_title": detail_title,
+            "edit_title": edit_title,
+            "delete_title": delete_title,
             "filter_dialog_title": filter_dialog_title,
             "apply_filters_label": apply_filters_label,
             "clear_filters_label": clear_filters_label,
@@ -171,13 +189,20 @@ class WSDatatable(_WidgetMedia, forms.Widget):
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         filters = normalize_filters(self.filters) if self.filterable is None or self.filterable else []
+        actions = {
+            name: self._action_url(getattr(self, name))
+            for name in (
+                "detail_url", "edit_url", "delete_url",
+                "detail_sidebar_url", "edit_sidebar_url", "delete_sidebar_url",
+            )
+        }
         context["widget"].update(
             self.options,
             api_url=str(self.api_url),
             columns=self.columns,
-            detail_url=self._action_url(self.detail_url),
-            edit_url=self._action_url(self.edit_url),
-            delete_url=self._action_url(self.delete_url),
             filters=filters,
+            has_sidebar=any(url for name, url in actions.items() if name.endswith("_sidebar_url")),
+            has_actions=any(actions.values()),
+            **actions,
         )
         return context
