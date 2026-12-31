@@ -3,13 +3,10 @@
 {% block title %}Datatable{% endblock %}
 
 {% block content %}
-<div class="ws-demo-heading-row">
-    <div class="ws-demo-intro">
-        <p class="ws-demo-kicker"><code>WSDatatable</code></p>
-        <h1>Datatable</h1>
-        <p class="ws-demo-lead">Search countries and territories, sort by column, and filter by region or ISO code.</p>
-    </div>
-    {% if not pages_export %}<a class="ws-demo-submit" href="{% url 'datatable-country-create' %}">Add country</a>{% endif %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>WSDatatable</code></p>
+    <h1>Datatable</h1>
+    <p class="ws-demo-lead">Search countries and territories, sort by column, and filter by region or ISO code.</p>
 </div>
 
 <section class="ws-demo-card ws-demo-datatable" aria-label="Countries and territories"{% if pages_export %} x-data="wsPagesDemo"{% endif %}>

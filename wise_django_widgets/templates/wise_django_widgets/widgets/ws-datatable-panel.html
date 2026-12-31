@@ -1,0 +1,21 @@
+<div class="ws-datatable__sidebar-body">
+    <div class="ws-datatable__sidebar-header">
+        <h2 :id="$id('{{ title_id }}')" x-text="sidebarTitle"></h2>
+        <a x-cloak x-show="sidebarPageUrl" :href="sidebarPageUrl">Open full page</a>
+        <button type="button" class="ws-datatable__button" @click="{{ close_expression }}">Close</button>
+    </div>
+    <p class="ws-datatable__progress" role="status" x-cloak x-show="showSidebarLoading">
+        <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.loading_message }}
+    </p>
+    <div x-cloak x-show="sidebarError">
+        <p class="ws-datatable__danger" role="alert" x-text="sidebarError"></p>
+        <button type="button" class="ws-datatable__button" @click="loadSidebar()">Retry</button>
+    </div>
+    <p class="ws-datatable__progress ws-datatable__progress--saving" role="status" x-cloak x-show="showSaving">
+        <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.saving_message }}
+    </p>
+    <p class="ws-datatable__danger" role="alert" x-cloak x-show="saveError" x-text="saveError"></p>
+    <div class="ws-datatable__sidebar-content" x-ref="{{ content_ref }}"
+         :aria-busy="sidebarLoading || sidebarSaving ? 'true' : 'false'"
+         @click="onSidebarClick($event)" @submit="submitSidebar($event)"></div>
+</div>

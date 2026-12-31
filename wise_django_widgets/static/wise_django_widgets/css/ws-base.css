@@ -424,7 +424,30 @@
     width: min(48rem, 100%);
 }
 
+.ws-datatable__dialog {
+    box-sizing: border-box;
+    width: min(32rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 1.5px solid var(--ws-autocomplete-border);
+    background: var(--ws-panel, #fff);
+    color: inherit;
+}
+
+.ws-datatable__create {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: auto;
+}
+
+.ws-datatable a.ws-datatable__create {
+    color: #fff;
+    text-decoration: none;
+}
+
 .ws-datatable__filters::backdrop,
+.ws-datatable__dialog::backdrop,
 .ws-datatable__sidebar::backdrop {
     background: rgb(17 17 17 / 70%);
 }

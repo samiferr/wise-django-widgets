@@ -65,11 +65,15 @@ class CountryDelete(DeleteView):
 
 
 class SidebarSaveMixin:
-    """Answer a sidebar form with 204 instead of a redirect, so the table reloads."""
+    """Answer a sidebar or dialog form with 204 instead of a redirect, so the table reloads."""
 
     def form_valid(self, form):
         super().form_valid(form)
         return HttpResponse(status=204)
+
+
+class CountryCreateDialog(SidebarSaveMixin, CountryCreate):
+    template_name = "demo/datatable_edit_sidebar.html"
 
 
 class CountryEditSidebar(SidebarSaveMixin, CountryEdit):

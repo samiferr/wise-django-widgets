@@ -218,6 +218,37 @@ class DemoTests(TestCase):
         self.assertIn('data-details-page=""', html)
         self.assertNotIn("data-edit-url", html)
 
+    def test_datatable_create_dialog_is_optional(self):
+        html = WSDatatable(api_url="/records/").render("table", None)
+        self.assertNotIn('data-action="create"', html)
+        html = WSDatatable(api_url="/records/", create_url="/records/new/", searchable=False).render("table", None)
+        self.assertIn('href="/records/new/"', html)
+        self.assertNotIn("ws-datatable__dialog", html)
+        html = WSDatatable(api_url="/records/", create_dialog_url="/records/new/panel/").render("table", None)
+        self.assertIn('data-create-url="/records/new/panel/"', html)
+        self.assertIn("openSidebar($event, 'create')", html)
+        self.assertNotIn("ws-datatable__sidebar\"", html)
+
+    def test_datatable_dialog_creates_records(self):
+        client = Client(enforce_csrf_checks=True)
+        create = reverse("datatable-country-create-dialog")
+        demo = client.get(reverse("datatable-demo"))
+        self.assertContains(demo, f'data-create-url="{create}"')
+        self.assertContains(demo, 'class="ws-datatable__dialog"')
+
+        response = client.get(create)
+        self.assertContains(response, 'name="code"')
+        self.assertNotContains(response, "<html")
+        token = {"csrfmiddlewaretoken": str(response.context["csrf_token"])}
+        data = {"name": "Example", "code": "zzz", "region": "Example region"}
+        self.assertEqual(client.post(create, data).status_code, 403)
+
+        invalid = client.post(create, {**data, **token, "code": "1"})
+        self.assertContains(invalid, "Enter a three-letter country code.")
+        self.assertFalse(Country.objects.filter(name="Example").exists())
+        self.assertEqual(client.post(create, {**data, **token}).status_code, 204)
+        self.assertTrue(Country.objects.filter(code="ZZZ").exists())
+
     def test_datatable_sidebar_edits_and_deletes_records(self):
         client = Client(enforce_csrf_checks=True)
         country = Country.objects.create(name="Example", code="ZZZ", region="Example region")
@@ -267,6 +298,10 @@ class DemoTests(TestCase):
             self.assertIn('x-data="wsDatatable(loadSampleSuggestions)"', datatable)
             self.assertIn('data-url="/wise-django-widgets/datatable/countries/{id}/"', datatable)
             self.assertNotIn('data-url="/wise-django-widgets/datatable/countries/{id}/edit/"', datatable)
+            self.assertIn('data-create-url="/wise-django-widgets/datatable/countries/create/dialog/"', datatable)
+            create = (output / "datatable" / "countries" / "create" / "dialog" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("static preview cannot save", create)
+            self.assertNotIn("csrfmiddlewaretoken", create)
             self.assertEqual(countries["count"], 250)
             self.assertEqual(len(countries["results"]), 250)
             for country in countries["results"]:

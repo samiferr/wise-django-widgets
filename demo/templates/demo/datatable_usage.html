@@ -212,6 +212,30 @@ class CountryDeleteSidebar(DeleteView):
     </section>
 
     <section>
+        <h2>Add a record in a dialog</h2>
+        <p>Set <code>create_dialog_url</code> to add a button to the toolbar that opens your form in a centred dialog. Set <code>create_url</code> as well to link the dialog to a full page, or alone to make the button an ordinary link.</p>
+        {% verbatim %}<pre><code>WSDatatable(
+    ...,
+    create_url=reverse_lazy("country-create"),            # optional full page
+    create_dialog_url=reverse_lazy("country-create-dialog"),
+    create_title="Add country",                           # dialog heading
+    create_label="Add country",                           # button text
+)
+
+# views.py
+class CountryCreateDialog(CreateView):
+    model = Country
+    fields = ["name", "region"]
+    template_name = "countries/edit_sidebar.html"  # the same form fragment works
+    success_url = reverse_lazy("countries")
+
+    def form_valid(self, form):
+        super().form_valid(form)
+        return HttpResponse(status=204)  # close the dialog and reload the rows</code></pre>{% endverbatim %}
+        <p>The dialog follows the fragment rules below. After saving, the table reloads with the same search, filters, and ordering, focus returns to the button, and <code>created_message</code> appears. The new row shows wherever the ordering places it, so it may not be among the loaded rows.</p>
+    </section>
+
+    <section>
         <h2>Follow the fragment rules</h2>
         <table>
             <thead><tr><th scope="col">Response</th><th scope="col">What the sidebar does</th></tr></thead>
@@ -245,6 +269,9 @@ class CountryDeleteSidebar(DeleteView):
                 <tr><td><code>detail_url</code>, <code>edit_url</code>, <code>delete_url</code></td><td><code>None</code></td><td>Full pages for row actions.</td></tr>
                 <tr><td><code>detail_sidebar_url</code>, <code>edit_sidebar_url</code>, <code>delete_sidebar_url</code></td><td><code>None</code></td><td>Fragments for the sidebar.</td></tr>
                 <tr><td><code>detail_title</code>, <code>edit_title</code>, <code>delete_title</code></td><td><code>Details</code>, <code>Edit</code>, <code>Delete</code></td><td>Sidebar headings.</td></tr>
+                <tr><td><code>create_url</code>, <code>create_dialog_url</code></td><td><code>None</code></td><td>Full page and dialog fragment for adding a record.</td></tr>
+                <tr><td><code>create_title</code>, <code>create_label</code></td><td><code>Add record</code>, <code>Add</code></td><td>Dialog heading and button text.</td></tr>
+                <tr><td><code>created_message</code></td><td><code>Record created</code></td><td>Success message after adding a record.</td></tr>
                 <tr><td><code>empty_message</code></td><td><code>No results found</code></td><td>Shown with no rows.</td></tr>
                 <tr><td><code>loading_message</code></td><td><code>Loading…</code></td><td>Shown while rows or a fragment load.</td></tr>
                 <tr><td><code>loading_delay</code></td><td><code>300</code></td><td>Loading rows, loading the sidebar, and saving show a spinner only if they take longer than this many milliseconds. <code>0</code> shows it at once.</td></tr>

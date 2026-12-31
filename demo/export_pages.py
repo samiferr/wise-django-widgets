@@ -68,6 +68,7 @@ def export_pages(output, base_path):
     datatable = forms["datatable-demo"].fields["country"].widget
     datatable.edit_url = None
     datatable.delete_url = None
+    datatable.create_url = None
 
     previous_prefix = get_script_prefix()
     try:
@@ -83,6 +84,9 @@ def export_pages(output, base_path):
             context = {"pages_export": True, "sample_url": sample_url}
             for route, template in PAGES.items():
                 render_page(output, base_path, route, template, {**context, "form": forms.get(route)})
+
+            render_page(output, base_path, "datatable-country-create-dialog", "demo/datatable_edit_sidebar.html",
+                        {**context, "form": CountryRecordForm()})
 
             record_pages = {
                 "datatable-country-details": "demo/datatable_details.html",
