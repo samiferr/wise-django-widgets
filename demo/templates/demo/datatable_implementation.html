@@ -33,7 +33,8 @@ this.items = append ? [...this.items, ...data.results] : data.results;</code></p
     <section>
         <h2>Apply filters and render record actions</h2>
         <p>The filter drawer uses a native <code>dialog</code>. Opening it restores the applied values. Apply reads the controls and refreshes the first page, while Close keeps the current results. The widget substitutes each row’s escaped ID into the action URL configured by the Django app.</p>
-        <p>The local demo validates record changes with a Django model form and requires POST from a confirmation page to delete. GitHub Pages reads the same dataset as static JSON, applies its search, sorting, and filters in the browser, and links to exported country details.</p>
+        <p>The local demo validates record changes with a Django model form and requires POST from a confirmation page to delete. GitHub Pages reads the same dataset as static JSON, applies its search, sorting, and filters in the browser, and links to exported country details. Its sidebar forms are shown but cannot save.</p>
+        <p>Row actions with a sidebar URL share one native <code>dialog</code>. It fetches the HTML that Django rendered and inserts it. A <code>post</code> form in that HTML is submitted with <code>fetch</code>: a <code>204</code> response closes the sidebar and reloads the rows, and a returned fragment replaces the form to show its errors.</p>
     </section>
 </article>
 <div class="ws-demo-next"><a href="{% url 'datatable-demo' %}">Back to the datatable demo <span aria-hidden="true">→</span></a></div>

@@ -15,12 +15,16 @@ document.addEventListener('alpine:init', () => {
         loadingTimer: null,
         request: null,
         cellValue,
-        detailHtml: '',
-        detailPageUrl: null,
-        detailError: '',
-        detailLoading: false,
-        detailUrl: '',
-        detailRequest: null,
+        sidebarTitle: '',
+        sidebarPageUrl: null,
+        sidebarUrl: '',
+        sidebarId: null,
+        sidebarError: '',
+        saveError: '',
+        sidebarLoading: false,
+        sidebarSaving: false,
+        sidebarRequest: null,
+        sidebarVersion: 0,
 
         init() {
             this.ordering = this.$el.dataset.ordering;
@@ -29,7 +33,7 @@ document.addEventListener('alpine:init', () => {
 
         destroy() {
             this.cancelPending();
-            this.detailRequest?.abort();
+            this.sidebarRequest?.abort();
         },
 
         cancelPending() {
@@ -166,49 +170,122 @@ document.addEventListener('alpine:init', () => {
             this.refresh();
         },
 
-        openDetails(event, id) {
-            // Leave modified clicks to the browser, so the link can open in a new tab or window.
+        openSidebar(event, kind, id) {
+            // Leave modified clicks to the browser, so a link can open in a new tab or window.
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const config = this.$refs.sidebar.dataset;
+            const template = config[`${kind}Url`];
+            if (!template) return;
             event.preventDefault();
-            const link = event.currentTarget;
-            this.resetDetails();
-            this.detailUrl = this.actionUrl(link.dataset.sidebarUrl, id);
-            this.detailPageUrl = link.href;
-            this.$refs.details.showModal();
-            this.loadDetails();
+            this.resetSidebar();
+            this.sidebarId = id;
+            this.sidebarUrl = this.actionUrl(template, id);
+            this.sidebarTitle = config[`${kind}Title`];
+            this.sidebarPageUrl = config[`${kind}Page`] ? this.actionUrl(config[`${kind}Page`], id) : null;
+            this.$refs.sidebar.showModal();
+            this.loadSidebar();
         },
 
-        async loadDetails() {
-            this.detailRequest?.abort();
+        onSidebarClick(event) {
+            // Elements in a fragment can close the sidebar or switch it to another action.
+            const control = event.target.closest('[data-sidebar-action]');
+            if (!control) return;
+            const action = control.dataset.sidebarAction;
+            if (action === 'close') {
+                event.preventDefault();
+                this.$refs.sidebar.close();
+            } else {
+                this.openSidebar(event, action, this.sidebarId);
+            }
+        },
+
+        async readFragment(response) {
+            const html = await response.text();
+            // A whole document (such as a login page after a redirect) is not a fragment.
+            if (/^\s*(<!--[\s\S]*?-->\s*)*<(!doctype|html)\b/i.test(html)) throw new Error('Expected an HTML fragment');
+            return html;
+        },
+
+        showFragment(html) {
+            // A template keeps a <form> in the fragment, even when the table is inside another form.
+            const template = document.createElement('template');
+            template.innerHTML = html;
+            this.$refs.sidebarContent.replaceChildren(template.content);
+        },
+
+        async loadSidebar() {
+            this.sidebarRequest?.abort();
             const controller = new AbortController();
-            this.detailRequest = controller;
-            this.detailError = '';
-            this.detailLoading = true;
+            this.sidebarRequest = controller;
+            this.sidebarError = '';
+            this.sidebarLoading = true;
 
             try {
-                const response = await fetch(this.detailUrl, {
+                const response = await fetch(this.sidebarUrl, {
                     signal: controller.signal,
                     headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                 });
-                if (!response.ok) throw new Error('Could not load details');
-                const html = await response.text();
-                // A whole document (such as a login page after a redirect) is not a detail fragment.
-                if (/^\s*(<!--[\s\S]*?-->\s*)*<(!doctype|html)\b/i.test(html)) throw new Error('Expected an HTML fragment');
+                if (!response.ok) throw new Error('Could not load the sidebar');
+                const html = await this.readFragment(response);
                 if (controller.signal.aborted) return;
-                this.detailHtml = html;
+                this.showFragment(html);
             } catch {
                 if (controller.signal.aborted) return;
-                this.detailError = 'Could not load details.';
+                this.sidebarError = 'Could not load this content.';
             }
-            this.detailLoading = false;
+            this.sidebarLoading = false;
         },
 
-        resetDetails() {
-            this.detailRequest?.abort();
-            this.detailRequest = null;
-            this.detailHtml = '';
-            this.detailError = '';
-            this.detailLoading = false;
+        async submitSidebar(event) {
+            const form = event.target;
+            if (form.getAttribute('method')?.toLowerCase() !== 'post') return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (this.sidebarSaving) return;
+
+            const url = new URL(form.getAttribute('action') || this.sidebarUrl, new URL(this.sidebarUrl, window.location.href));
+            const body = new FormData(form, event.submitter);
+            const version = this.sidebarVersion;
+            this.sidebarSaving = true;
+            this.saveError = '';
+            if (event.submitter) event.submitter.disabled = true;
+
+            try {
+                // The request is not aborted on close, because the server may already be saving.
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body,
+                    headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (response.status === 204) {
+                    if (version === this.sidebarVersion) this.$refs.sidebar.close();
+                    this.refresh();
+                    this.$refs.scroll.focus();
+                    return;
+                }
+                if (!response.ok && response.status !== 422) throw new Error('Could not save');
+                const html = await this.readFragment(response);
+                if (version !== this.sidebarVersion) return;
+                this.showFragment(html);
+                this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();
+            } catch {
+                if (version !== this.sidebarVersion) return;
+                this.saveError = 'Could not save. Try again.';
+            }
+            if (version !== this.sidebarVersion) return;
+            this.sidebarSaving = false;
+            if (event.submitter) event.submitter.disabled = false;
+        },
+
+        resetSidebar() {
+            this.sidebarRequest?.abort();
+            this.sidebarRequest = null;
+            this.sidebarVersion += 1;
+            this.$refs.sidebarContent.replaceChildren();
+            this.sidebarError = '';
+            this.saveError = '';
+            this.sidebarLoading = false;
+            this.sidebarSaving = false;
         },
 
         actionUrl(template, id) {

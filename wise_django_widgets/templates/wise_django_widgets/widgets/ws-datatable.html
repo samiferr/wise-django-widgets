@@ -1,7 +1,7 @@
 <div
     class="ws-datatable{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"
     x-data="{% block component %}wsDatatable{% endblock %}"
-    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter', 'ws-datatable-details-title']"
+    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter', 'ws-datatable-sidebar-title']"
     data-api-url="{{ widget.api_url }}"
     data-page-size="{{ widget.page_size }}"
     data-ordering="{{ widget.ordering }}"
@@ -71,21 +71,27 @@
         </dialog>
     {% endif %}
 
-    {% if widget.detail_sidebar_url %}
-        <dialog class="ws-datatable__details" x-ref="details" :aria-labelledby="$id('ws-datatable-details-title')"
-                @click.self="$el.close()" @close="resetDetails()">
-            <div class="ws-datatable__details-body">
-                <div class="ws-datatable__details-header">
-                    <h2 :id="$id('ws-datatable-details-title')">{{ widget.detail_title }}</h2>
-                    {% if widget.detail_url %}<a x-show="detailPageUrl" :href="detailPageUrl">Open full page</a>{% endif %}
-                    <button type="button" class="ws-datatable__button" @click="$refs.details.close()">Close</button>
+    {% if widget.has_sidebar %}
+        <dialog class="ws-datatable__sidebar" x-ref="sidebar" :aria-labelledby="$id('ws-datatable-sidebar-title')"
+                @click.self="$el.close()" @close="resetSidebar()"
+                {% if widget.detail_sidebar_url %}data-details-url="{{ widget.detail_sidebar_url }}" data-details-title="{{ widget.detail_title }}" data-details-page="{{ widget.detail_url }}"{% endif %}
+                {% if widget.edit_sidebar_url %}data-edit-url="{{ widget.edit_sidebar_url }}" data-edit-title="{{ widget.edit_title }}" data-edit-page="{{ widget.edit_url }}"{% endif %}
+                {% if widget.delete_sidebar_url %}data-delete-url="{{ widget.delete_sidebar_url }}" data-delete-title="{{ widget.delete_title }}" data-delete-page="{{ widget.delete_url }}"{% endif %}>
+            <div class="ws-datatable__sidebar-body">
+                <div class="ws-datatable__sidebar-header">
+                    <h2 :id="$id('ws-datatable-sidebar-title')" x-text="sidebarTitle"></h2>
+                    <a x-cloak x-show="sidebarPageUrl" :href="sidebarPageUrl">Open full page</a>
+                    <button type="button" class="ws-datatable__button" @click="$refs.sidebar.close()">Close</button>
                 </div>
-                <p role="status" x-cloak x-show="detailLoading">{{ widget.loading_message }}</p>
-                <div x-cloak x-show="detailError">
-                    <p class="ws-datatable__danger" role="alert" x-text="detailError"></p>
-                    <button type="button" class="ws-datatable__button" @click="loadDetails()">Retry</button>
+                <p role="status" x-cloak x-show="sidebarLoading">{{ widget.loading_message }}</p>
+                <div x-cloak x-show="sidebarError">
+                    <p class="ws-datatable__danger" role="alert" x-text="sidebarError"></p>
+                    <button type="button" class="ws-datatable__button" @click="loadSidebar()">Retry</button>
                 </div>
-                <div class="ws-datatable__details-content" x-html="detailHtml" :aria-busy="detailLoading ? 'true' : 'false'"></div>
+                <p class="ws-datatable__danger" role="alert" x-cloak x-show="saveError" x-text="saveError"></p>
+                <div class="ws-datatable__sidebar-content" x-ref="sidebarContent"
+                     :aria-busy="sidebarLoading || sidebarSaving ? 'true' : 'false'"
+                     @click="onSidebarClick($event)" @submit="submitSidebar($event)"></div>
             </div>
         </dialog>
     {% endif %}
@@ -111,7 +117,7 @@
                             {% endif %}
                         </th>
                     {% endfor %}
-                    {% if widget.detail_url or widget.detail_sidebar_url or widget.edit_url or widget.delete_url %}<th scope="col">Actions</th>{% endif %}
+                    {% if widget.has_actions %}<th scope="col">Actions</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -129,18 +135,27 @@
                                 </span>
                             </td>
                         {% endfor %}
-                        {% if widget.detail_url or widget.detail_sidebar_url or widget.edit_url or widget.delete_url %}
+                        {% if widget.has_actions %}
                             <td>
                                 <div class="ws-datatable__actions" x-show="item.id != null">
                                     {% if widget.detail_sidebar_url %}
-                                        <a data-url="{{ widget.detail_url|default:widget.detail_sidebar_url }}" data-sidebar-url="{{ widget.detail_sidebar_url }}"
-                                           :href="actionUrl($el.dataset.url, item.id)" aria-haspopup="dialog"
-                                           @click="openDetails($event, item.id)">Details</a>
+                                        <a data-url="{{ widget.detail_url|default:widget.detail_sidebar_url }}" :href="actionUrl($el.dataset.url, item.id)"
+                                           aria-haspopup="dialog" @click="openSidebar($event, 'details', item.id)">Details</a>
                                     {% elif widget.detail_url %}
                                         <a data-url="{{ widget.detail_url }}" :href="actionUrl($el.dataset.url, item.id)">Details</a>
                                     {% endif %}
-                                    {% if widget.edit_url %}<a data-url="{{ widget.edit_url }}" :href="actionUrl($el.dataset.url, item.id)">Edit</a>{% endif %}
-                                    {% if widget.delete_url %}<a class="ws-datatable__danger" data-url="{{ widget.delete_url }}" :href="actionUrl($el.dataset.url, item.id)">Delete</a>{% endif %}
+                                    {% if widget.edit_sidebar_url %}
+                                        <a data-url="{{ widget.edit_url|default:widget.edit_sidebar_url }}" :href="actionUrl($el.dataset.url, item.id)"
+                                           aria-haspopup="dialog" @click="openSidebar($event, 'edit', item.id)">Edit</a>
+                                    {% elif widget.edit_url %}
+                                        <a data-url="{{ widget.edit_url }}" :href="actionUrl($el.dataset.url, item.id)">Edit</a>
+                                    {% endif %}
+                                    {% if widget.delete_sidebar_url %}
+                                        <a class="ws-datatable__danger" data-url="{{ widget.delete_url|default:widget.delete_sidebar_url }}" :href="actionUrl($el.dataset.url, item.id)"
+                                           aria-haspopup="dialog" @click="openSidebar($event, 'delete', item.id)">Delete</a>
+                                    {% elif widget.delete_url %}
+                                        <a class="ws-datatable__danger" data-url="{{ widget.delete_url }}" :href="actionUrl($el.dataset.url, item.id)">Delete</a>
+                                    {% endif %}
                                 </div>
                             </td>
                         {% endif %}

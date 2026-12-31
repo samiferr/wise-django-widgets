@@ -78,6 +78,10 @@ class CountryDatatableForm(forms.Form):
             delete_url=reverse_lazy("datatable-country-delete", args=[0]),
             detail_sidebar_url=reverse_lazy("datatable-country-sidebar", args=[0]),
             detail_title="Country details",
+            edit_sidebar_url=reverse_lazy("datatable-country-edit-sidebar", args=[0]),
+            edit_title="Edit country",
+            delete_sidebar_url=reverse_lazy("datatable-country-delete-sidebar", args=[0]),
+            delete_title="Delete country",
         ),
     )
 

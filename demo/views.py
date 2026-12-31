@@ -1,3 +1,4 @@
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_http_methods
@@ -61,3 +62,19 @@ class CountryDelete(DeleteView):
     model = Country
     template_name = "demo/datatable_delete.html"
     success_url = reverse_lazy("datatable-demo")
+
+
+class SidebarSaveMixin:
+    """Answer a sidebar form with 204 instead of a redirect, so the table reloads."""
+
+    def form_valid(self, form):
+        super().form_valid(form)
+        return HttpResponse(status=204)
+
+
+class CountryEditSidebar(SidebarSaveMixin, CountryEdit):
+    template_name = "demo/datatable_edit_sidebar.html"
+
+
+class CountryDeleteSidebar(SidebarSaveMixin, CountryDelete):
+    template_name = "demo/datatable_delete_sidebar.html"

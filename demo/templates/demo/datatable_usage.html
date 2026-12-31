@@ -75,28 +75,39 @@ class CountryTableForm(forms.Form):
     </section>
 
     <section>
-        <h2>Show record details in a sidebar</h2>
-        <p>Set <code>detail_sidebar_url</code> to open <strong>Details</strong> in a wide sidebar on the right. The URL points at a Django view that renders an HTML fragment, without <code>&lt;html&gt;</code> or a base layout. Set the sidebar heading with <code>detail_title</code>.</p>
+        <h2>Open record actions in a sidebar</h2>
+        <p>Set <code>detail_sidebar_url</code>, <code>edit_sidebar_url</code>, or <code>delete_sidebar_url</code> to open that row action in a wide sidebar on the right. Each URL points at a Django view that renders an HTML fragment, without <code>&lt;html&gt;</code> or a base layout. Set the headings with <code>detail_title</code>, <code>edit_title</code>, and <code>delete_title</code>.</p>
         {% verbatim %}<pre><code># views.py
-class CountrySidebar(DetailView):
+class CountryEditSidebar(UpdateView):
     model = Country
-    template_name = "countries/sidebar.html"
+    fields = ["name", "region"]
+    template_name = "countries/edit_sidebar.html"
+    success_url = reverse_lazy("countries")
+
+    def form_valid(self, form):
+        super().form_valid(form)
+        return HttpResponse(status=204)  # Close the sidebar and reload the rows.
 
 # urls.py
-path("countries/&lt;int:pk&gt;/sidebar/", CountrySidebar.as_view(), name="country-sidebar")
+path("countries/&lt;int:pk&gt;/edit/sidebar/", CountryEditSidebar.as_view(), name="country-edit-sidebar")
 
-# countries/sidebar.html
-&lt;h3&gt;{{ country.name }}&lt;/h3&gt;
-&lt;p&gt;{{ country.region }}&lt;/p&gt;
+# countries/edit_sidebar.html
+&lt;form method="post"&gt;
+    {% csrf_token %}
+    {{ form }}
+    &lt;button type="submit"&gt;Save&lt;/button&gt;
+    &lt;button type="button" data-sidebar-action="close"&gt;Cancel&lt;/button&gt;
+&lt;/form&gt;
 
 # forms.py
 WSDatatable(
     ...,
-    detail_url="/countries/{id}/",
-    detail_sidebar_url=reverse_lazy("country-sidebar", args=[0]),
-    detail_title="Country details",
+    edit_url="/countries/{id}/edit/",
+    edit_sidebar_url=reverse_lazy("country-edit-sidebar", args=[0]),
+    edit_title="Edit country",
 )</code></pre>{% endverbatim %}
-        <p>With <code>detail_url</code> also set, the sidebar links to the full page, and Ctrl-click or Command-click on <strong>Details</strong> opens it in a new tab. The fragment is inserted as HTML, so serve it from your own views and keep template autoescaping on. Scripts in the fragment do not run. If the table sits inside a form, do not put a <code>&lt;form&gt;</code> in the fragment. Apply the same permission checks as on the full page.</p>
+        <p>The sidebar submits <code>post</code> forms in place, including file fields. Answer <code>204</code> when the change is saved; do not redirect. To show validation errors, render the fragment again with status <code>200</code> or <code>422</code>. A delete view works the same way: show a confirmation form on GET and delete on POST.</p>
+        <p>In a fragment, <code>data-sidebar-action</code> set to <code>details</code>, <code>edit</code>, or <code>delete</code> switches the sidebar to that action for the same record, and <code>close</code> closes it. With <code>detail_url</code>, <code>edit_url</code>, or <code>delete_url</code> also set, the sidebar links to the full page, and Ctrl-click or Command-click on the row action opens it in a new tab. Fragments are inserted as HTML, so serve them from your own views and keep template autoescaping on. Scripts in a fragment do not run. Apply the same permission checks as on the full pages.</p>
     </section>
 </article>
 <div class="ws-demo-next"><a href="{% url 'datatable-implementation' %}">See how the datatable works <span aria-hidden="true">→</span></a></div>

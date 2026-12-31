@@ -1,9 +1,8 @@
 <div class="ws-demo-record">
     <h3>{{ country.name }}</h3>
     {% include "demo/datatable_record_fields.html" %}
-    {% if not pages_export %}
-        <div class="ws-demo-record-actions">
-            <a class="ws-demo-submit" href="{% url 'datatable-country-edit' country.id %}">Edit country</a>
-        </div>
-    {% endif %}
+    <div class="ws-demo-record-actions">
+        <button type="button" class="ws-demo-submit" data-sidebar-action="edit">Edit country</button>
+        <button type="button" class="ws-demo-submit ws-demo-submit--danger" data-sidebar-action="delete">Delete country</button>
+    </div>
 </div>
