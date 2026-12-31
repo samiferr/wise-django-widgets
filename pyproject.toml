@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wise-django-widgets"
-version = "0.1.4"
+version = "0.1.5"
 description = "Extra Django form widgets built with Django REST Framework and Alpine.js"
 readme = "README.md"
 requires-python = ">=3.10"
