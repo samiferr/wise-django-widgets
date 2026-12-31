@@ -7,7 +7,6 @@
     data-ordering="{{ widget.ordering }}"
     data-infinite-scroll="{{ widget.infinite_scroll|yesno:'true,false' }}"
     data-loading-delay="{{ widget.loading_delay }}"
-    data-loading-min-duration="{{ widget.loading_min_duration }}"
     data-saved-message="{{ widget.saved_message }}"
     data-deleted-message="{{ widget.deleted_message }}"
 >
@@ -86,14 +85,14 @@
                     <a x-cloak x-show="sidebarPageUrl" :href="sidebarPageUrl">Open full page</a>
                     <button type="button" class="ws-datatable__button" @click="$refs.sidebar.close()">Close</button>
                 </div>
-                <p class="ws-datatable__progress" role="status" x-cloak x-show="sidebarLoading">
+                <p class="ws-datatable__progress" role="status" x-cloak x-show="showSidebarLoading">
                     <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.loading_message }}
                 </p>
                 <div x-cloak x-show="sidebarError">
                     <p class="ws-datatable__danger" role="alert" x-text="sidebarError"></p>
                     <button type="button" class="ws-datatable__button" @click="loadSidebar()">Retry</button>
                 </div>
-                <p class="ws-datatable__progress ws-datatable__progress--saving" role="status" x-cloak x-show="sidebarSaving">
+                <p class="ws-datatable__progress ws-datatable__progress--saving" role="status" x-cloak x-show="showSaving">
                     <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.saving_message }}
                 </p>
                 <p class="ws-datatable__danger" role="alert" x-cloak x-show="saveError" x-text="saveError"></p>

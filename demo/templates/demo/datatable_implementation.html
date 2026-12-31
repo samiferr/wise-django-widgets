@@ -91,8 +91,8 @@ this.$refs.sidebarContent.querySelector('[aria-invalid="true"]')?.focus();</code
     </section>
 
     <section>
-        <h2>Show every loading state</h2>
-        <p>Loading rows, opening the sidebar, and saving each show a spinner. <code>holdLoading</code> keeps it on screen for at least <code>loading_min_duration</code>, so a fast response does not just flicker. Appending a page shows its spinner below the table and is not held back.</p>
+        <h2>Show loading states only when slow</h2>
+        <p>Loading rows, opening the sidebar, and saving each start a timer. A spinner appears only if the work is still running after <code>loading_delay</code>, so a fast response does not flicker. The content is shown as soon as it arrives. The submit button is disabled at once, to prevent saving twice.</p>
     </section>
 
     <section>

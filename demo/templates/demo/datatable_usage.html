@@ -247,8 +247,7 @@ class CountryDeleteSidebar(DeleteView):
                 <tr><td><code>detail_title</code>, <code>edit_title</code>, <code>delete_title</code></td><td><code>Details</code>, <code>Edit</code>, <code>Delete</code></td><td>Sidebar headings.</td></tr>
                 <tr><td><code>empty_message</code></td><td><code>No results found</code></td><td>Shown with no rows.</td></tr>
                 <tr><td><code>loading_message</code></td><td><code>Loading…</code></td><td>Shown while rows or a fragment load.</td></tr>
-                <tr><td><code>loading_delay</code></td><td><code>0</code></td><td>Milliseconds before the table shows its loading state.</td></tr>
-                <tr><td><code>loading_min_duration</code></td><td><code>300</code></td><td>Milliseconds a loading state stays visible. <code>0</code> removes the minimum.</td></tr>
+                <tr><td><code>loading_delay</code></td><td><code>300</code></td><td>Loading rows, loading the sidebar, and saving show a spinner only if they take longer than this many milliseconds. <code>0</code> shows it at once.</td></tr>
                 <tr><td><code>saving_message</code></td><td><code>Saving…</code></td><td>Shown while a sidebar form saves.</td></tr>
                 <tr><td><code>saved_message</code>, <code>deleted_message</code></td><td><code>Changes saved</code>, <code>Record deleted</code></td><td>Success messages shown after the rows reload.</td></tr>
                 <tr><td><code>end_message</code></td><td><code>No more data</code></td><td>Shown after the last row.</td></tr>

@@ -23,6 +23,9 @@ document.addEventListener('alpine:init', () => {
         saveError: '',
         sidebarLoading: false,
         sidebarSaving: false,
+        showSidebarLoading: false,
+        showSaving: false,
+        sidebarTimer: null,
         sidebarRequest: null,
         sidebarVersion: 0,
         sidebarKind: '',
@@ -43,6 +46,7 @@ document.addEventListener('alpine:init', () => {
             this.cancelPending();
             this.sidebarRequest?.abort();
             clearTimeout(this.toastTimer);
+            clearTimeout(this.sidebarTimer);
         },
 
         cancelPending() {
@@ -59,11 +63,12 @@ document.addEventListener('alpine:init', () => {
             return firstPageUrl(apiUrl, { pageSize, search: this.query, ordering: this.ordering, filters: this.filters });
         },
 
-        // Keep a loading state on screen long enough to be seen.
-        holdLoading(startedAt) {
-            const remaining = Number(this.$root.dataset.loadingMinDuration) - (Date.now() - startedAt);
-            if (remaining <= 0) return null;
-            return new Promise(resolve => setTimeout(resolve, remaining));
+        // Loading states appear only when the wait is longer than the loading delay.
+        whenSlow(show) {
+            const delay = Number(this.$root.dataset.loadingDelay);
+            if (delay > 0) return setTimeout(show, delay);
+            show();
+            return null;
         },
 
         async requestPage(url, signal) {
@@ -98,13 +103,11 @@ document.addEventListener('alpine:init', () => {
         },
 
         startLoading() {
-            const delay = Number(this.$root.dataset.loadingDelay);
             const controller = new AbortController();
             this.request = controller;
             this.loading = true;
             this.error = '';
-            if (delay > 0) this.loadingTimer = setTimeout(() => { this.showLoading = true; }, delay);
-            else this.showLoading = true;
+            this.loadingTimer = this.whenSlow(() => { this.showLoading = true; });
             return controller;
         },
 
@@ -119,11 +122,9 @@ document.addEventListener('alpine:init', () => {
         async fetchPage(url, append = false) {
             this.appending = append;
             const controller = this.startLoading();
-            const startedAt = Date.now();
 
             try {
                 const page = await this.requestPage(url, controller.signal);
-                if (!append) await this.holdLoading(startedAt);
                 if (controller.signal.aborted) return;
                 this.items = append ? [...this.items, ...page.results] : page.results;
                 this.count = page.count ?? this.items.length;
@@ -146,7 +147,6 @@ document.addEventListener('alpine:init', () => {
             this.cancelPending();
             this.reloadFailed = false;
             const controller = this.startLoading();
-            const startedAt = Date.now();
 
             try {
                 let url = this.firstUrl();
@@ -162,8 +162,6 @@ document.addEventListener('alpine:init', () => {
                     count = page.count;
                     url = page.next;
                 } while (url && (rows.length < target.length || (missing() && extraPages > 0)));
-                await this.holdLoading(startedAt);
-                if (controller.signal.aborted) return;
                 this.items = rows;
                 this.count = count ?? rows.length;
                 this.nextUrl = url ? new URL(url, window.location.href).href : null;
@@ -339,7 +337,9 @@ document.addEventListener('alpine:init', () => {
             this.sidebarRequest = controller;
             this.sidebarError = '';
             this.sidebarLoading = true;
-            const startedAt = Date.now();
+            clearTimeout(this.sidebarTimer);
+            this.showSidebarLoading = false;
+            this.sidebarTimer = this.whenSlow(() => { this.showSidebarLoading = true; });
 
             try {
                 const response = await fetch(this.sidebarUrl, {
@@ -348,13 +348,14 @@ document.addEventListener('alpine:init', () => {
                 });
                 if (!response.ok) throw new Error('Could not load the sidebar');
                 const html = await this.readFragment(response);
-                await this.holdLoading(startedAt);
                 if (controller.signal.aborted) return;
                 this.showFragment(html);
             } catch {
                 if (controller.signal.aborted) return;
                 this.sidebarError = 'Could not load this content.';
             }
+            clearTimeout(this.sidebarTimer);
+            this.showSidebarLoading = false;
             this.sidebarLoading = false;
         },
 
@@ -370,8 +371,9 @@ document.addEventListener('alpine:init', () => {
             const version = this.sidebarVersion;
             const kind = this.sidebarKind === 'delete' ? 'delete' : 'edit';
             const id = String(this.sidebarId);
-            const startedAt = Date.now();
             this.sidebarSaving = true;
+            clearTimeout(this.sidebarTimer);
+            this.sidebarTimer = this.whenSlow(() => { this.showSaving = true; });
             this.saveError = '';
             if (event.submitter) event.submitter.disabled = true;
 
@@ -382,7 +384,6 @@ document.addEventListener('alpine:init', () => {
                     body,
                     headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                 });
-                await this.holdLoading(startedAt);
                 if (response.status === 204) {
                     if (version === this.sidebarVersion) this.$refs.sidebar.close();
                     this.pendingReload = this.reloadTarget(kind, id);
@@ -401,6 +402,8 @@ document.addEventListener('alpine:init', () => {
                 this.saveError = 'Could not save. Try again.';
             }
             if (version !== this.sidebarVersion) return;
+            clearTimeout(this.sidebarTimer);
+            this.showSaving = false;
             this.sidebarSaving = false;
             if (event.submitter) event.submitter.disabled = false;
         },
@@ -414,6 +417,9 @@ document.addEventListener('alpine:init', () => {
             this.saveError = '';
             this.sidebarLoading = false;
             this.sidebarSaving = false;
+            clearTimeout(this.sidebarTimer);
+            this.showSidebarLoading = false;
+            this.showSaving = false;
         },
 
         actionUrl(template, id) {
