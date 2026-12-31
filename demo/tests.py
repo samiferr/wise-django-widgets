@@ -198,6 +198,24 @@ class DemoTests(TestCase):
         self.assertRedirects(self.client.post(delete), datatable)
         self.assertFalse(Country.objects.filter(pk=country.pk).exists())
 
+    def test_datatable_sidebar_returns_an_html_fragment(self):
+        japan = Country.objects.get(code="JPN")
+        response = self.client.get(reverse("datatable-country-sidebar", args=[japan.pk]))
+        self.assertContains(response, "<h3>Japan</h3>", html=True)
+        self.assertContains(response, reverse("datatable-country-edit", args=[japan.pk]))
+        self.assertNotContains(response, "<html")
+        demo = self.client.get(reverse("datatable-demo"))
+        self.assertContains(demo, 'data-sidebar-url="/datatable/countries/{id}/sidebar/"')
+        self.assertContains(demo, 'class="ws-datatable__details"')
+
+    def test_datatable_sidebar_is_optional(self):
+        html = WSDatatable(api_url="/records/", detail_url="/records/0/").render("table", None)
+        self.assertNotIn("ws-datatable__details", html)
+        self.assertNotIn("openDetails", html)
+        html = WSDatatable(api_url="/records/", detail_sidebar_url="/records/0/panel/").render("table", None)
+        self.assertIn('data-url="/records/{id}/panel/"', html)
+        self.assertNotIn("Open full page", html)
+
     def test_pages_export_uses_project_prefix_and_contains_world_data(self):
         with TemporaryDirectory() as directory:
             output = Path(directory)
@@ -238,5 +256,9 @@ class DemoTests(TestCase):
             japan = next(row for row in countries["results"] if row["code"] == "JPN")
             record = output / "datatable" / "countries" / str(japan["id"]) / "index.html"
             self.assertIn("Japan", record.read_text(encoding="utf-8"))
+            fragment = (record.parent / "sidebar" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Japan", fragment)
+            self.assertNotIn("<html", fragment)
+            self.assertNotIn("Edit country", fragment)
             self.assertTrue((output / "static" / "demo" / "fonts" / "JetBrainsMono-OFL.txt").is_file())
             self.assertFalse((output / "static" / "rest_framework").exists())

@@ -1,7 +1,7 @@
 <div
     class="ws-datatable{% if widget.attrs.class %} {{ widget.attrs.class }}{% endif %}"
     x-data="{% block component %}wsDatatable{% endblock %}"
-    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter']"
+    x-id="['ws-datatable-filters', 'ws-datatable-filter-title', 'ws-datatable-filter', 'ws-datatable-details-title']"
     data-api-url="{{ widget.api_url }}"
     data-page-size="{{ widget.page_size }}"
     data-ordering="{{ widget.ordering }}"
@@ -71,6 +71,25 @@
         </dialog>
     {% endif %}
 
+    {% if widget.detail_sidebar_url %}
+        <dialog class="ws-datatable__details" x-ref="details" :aria-labelledby="$id('ws-datatable-details-title')"
+                @click.self="$el.close()" @close="resetDetails()">
+            <div class="ws-datatable__details-body">
+                <div class="ws-datatable__details-header">
+                    <h2 :id="$id('ws-datatable-details-title')">{{ widget.detail_title }}</h2>
+                    {% if widget.detail_url %}<a x-show="detailPageUrl" :href="detailPageUrl">Open full page</a>{% endif %}
+                    <button type="button" class="ws-datatable__button" @click="$refs.details.close()">Close</button>
+                </div>
+                <p role="status" x-cloak x-show="detailLoading">{{ widget.loading_message }}</p>
+                <div x-cloak x-show="detailError">
+                    <p class="ws-datatable__danger" role="alert" x-text="detailError"></p>
+                    <button type="button" class="ws-datatable__button" @click="loadDetails()">Retry</button>
+                </div>
+                <div class="ws-datatable__details-content" x-html="detailHtml" :aria-busy="detailLoading ? 'true' : 'false'"></div>
+            </div>
+        </dialog>
+    {% endif %}
+
     <div class="ws-datatable__viewport" x-ref="scroll" @scroll.passive="maybeLoadMore()"
          tabindex="0" role="region" aria-label="Scrollable data table">
         <table class="ws-datatable__table" aria-label="Data table" :aria-busy="loading ? 'true' : 'false'">
@@ -92,7 +111,7 @@
                             {% endif %}
                         </th>
                     {% endfor %}
-                    {% if widget.detail_url or widget.edit_url or widget.delete_url %}<th scope="col">Actions</th>{% endif %}
+                    {% if widget.detail_url or widget.detail_sidebar_url or widget.edit_url or widget.delete_url %}<th scope="col">Actions</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -110,10 +129,16 @@
                                 </span>
                             </td>
                         {% endfor %}
-                        {% if widget.detail_url or widget.edit_url or widget.delete_url %}
+                        {% if widget.detail_url or widget.detail_sidebar_url or widget.edit_url or widget.delete_url %}
                             <td>
                                 <div class="ws-datatable__actions" x-show="item.id != null">
-                                    {% if widget.detail_url %}<a data-url="{{ widget.detail_url }}" :href="actionUrl($el.dataset.url, item.id)">Details</a>{% endif %}
+                                    {% if widget.detail_sidebar_url %}
+                                        <a data-url="{{ widget.detail_url|default:widget.detail_sidebar_url }}" data-sidebar-url="{{ widget.detail_sidebar_url }}"
+                                           :href="actionUrl($el.dataset.url, item.id)" aria-haspopup="dialog"
+                                           @click="openDetails($event, item.id)">Details</a>
+                                    {% elif widget.detail_url %}
+                                        <a data-url="{{ widget.detail_url }}" :href="actionUrl($el.dataset.url, item.id)">Details</a>
+                                    {% endif %}
                                     {% if widget.edit_url %}<a data-url="{{ widget.edit_url }}" :href="actionUrl($el.dataset.url, item.id)">Edit</a>{% endif %}
                                     {% if widget.delete_url %}<a class="ws-datatable__danger" data-url="{{ widget.delete_url }}" :href="actionUrl($el.dataset.url, item.id)">Delete</a>{% endif %}
                                 </div>

@@ -37,6 +37,12 @@ class CountryDetails(DetailView):
         return context
 
 
+class CountrySidebar(CountryDetails):
+    """The details as an HTML fragment for the datatable sidebar."""
+
+    template_name = "demo/datatable_sidebar.html"
+
+
 class CountryCreate(CreateView):
     model = Country
     form_class = CountryRecordForm

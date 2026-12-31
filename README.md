@@ -10,7 +10,7 @@ Extra widgets for Django forms, built with Django, Django REST Framework, Alpine
 
 `WSAutocompleteTableSelect` ports `OrcaTableDropdownInput`. It displays configurable columns in a table and submits the selected row’s ID.
 
-`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links.
+`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links. Set `detail_sidebar_url` to a view that renders an HTML fragment with a Django template, and **Details** opens it in a wide sidebar on the right.
 
 ## Run the demo
 

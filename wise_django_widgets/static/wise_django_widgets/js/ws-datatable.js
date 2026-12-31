@@ -15,6 +15,12 @@ document.addEventListener('alpine:init', () => {
         loadingTimer: null,
         request: null,
         cellValue,
+        detailHtml: '',
+        detailPageUrl: null,
+        detailError: '',
+        detailLoading: false,
+        detailUrl: '',
+        detailRequest: null,
 
         init() {
             this.ordering = this.$el.dataset.ordering;
@@ -23,6 +29,7 @@ document.addEventListener('alpine:init', () => {
 
         destroy() {
             this.cancelPending();
+            this.detailRequest?.abort();
         },
 
         cancelPending() {
@@ -157,6 +164,51 @@ document.addEventListener('alpine:init', () => {
             this.filters = {};
             this.$refs.filters.close();
             this.refresh();
+        },
+
+        openDetails(event, id) {
+            // Leave modified clicks to the browser, so the link can open in a new tab or window.
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const link = event.currentTarget;
+            this.resetDetails();
+            this.detailUrl = this.actionUrl(link.dataset.sidebarUrl, id);
+            this.detailPageUrl = link.href;
+            this.$refs.details.showModal();
+            this.loadDetails();
+        },
+
+        async loadDetails() {
+            this.detailRequest?.abort();
+            const controller = new AbortController();
+            this.detailRequest = controller;
+            this.detailError = '';
+            this.detailLoading = true;
+
+            try {
+                const response = await fetch(this.detailUrl, {
+                    signal: controller.signal,
+                    headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!response.ok) throw new Error('Could not load details');
+                const html = await response.text();
+                // A whole document (such as a login page after a redirect) is not a detail fragment.
+                if (/^\s*(<!--[\s\S]*?-->\s*)*<(!doctype|html)\b/i.test(html)) throw new Error('Expected an HTML fragment');
+                if (controller.signal.aborted) return;
+                this.detailHtml = html;
+            } catch {
+                if (controller.signal.aborted) return;
+                this.detailError = 'Could not load details.';
+            }
+            this.detailLoading = false;
+        },
+
+        resetDetails() {
+            this.detailRequest?.abort();
+            this.detailRequest = null;
+            this.detailHtml = '';
+            this.detailError = '';
+            this.detailLoading = false;
         },
 
         actionUrl(template, id) {

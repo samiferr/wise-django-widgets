@@ -73,6 +73,31 @@ class CountryTableForm(forms.Form):
         <p>Supply <code>detail_url</code>, <code>edit_url</code>, and <code>delete_url</code> to show those row actions. Use <code>{id}</code> as the replacement marker or reverse a route with <code>args=[0]</code>. Point deletion links at a confirmation page that deletes on POST.</p>
         <p><code>searchable</code> and <code>orderable</code> toggle the built-in controls. <code>infinite_scroll=False</code> keeps <strong>Load more</strong> available for manual paging. <code>loading_delay</code> controls when the loading message appears, in milliseconds.</p>
     </section>
+
+    <section>
+        <h2>Show record details in a sidebar</h2>
+        <p>Set <code>detail_sidebar_url</code> to open <strong>Details</strong> in a wide sidebar on the right. The URL points at a Django view that renders an HTML fragment, without <code>&lt;html&gt;</code> or a base layout. Set the sidebar heading with <code>detail_title</code>.</p>
+        {% verbatim %}<pre><code># views.py
+class CountrySidebar(DetailView):
+    model = Country
+    template_name = "countries/sidebar.html"
+
+# urls.py
+path("countries/&lt;int:pk&gt;/sidebar/", CountrySidebar.as_view(), name="country-sidebar")
+
+# countries/sidebar.html
+&lt;h3&gt;{{ country.name }}&lt;/h3&gt;
+&lt;p&gt;{{ country.region }}&lt;/p&gt;
+
+# forms.py
+WSDatatable(
+    ...,
+    detail_url="/countries/{id}/",
+    detail_sidebar_url=reverse_lazy("country-sidebar", args=[0]),
+    detail_title="Country details",
+)</code></pre>{% endverbatim %}
+        <p>With <code>detail_url</code> also set, the sidebar links to the full page, and Ctrl-click or Command-click on <strong>Details</strong> opens it in a new tab. The fragment is inserted as HTML, so serve it from your own views and keep template autoescaping on. Scripts in the fragment do not run. If the table sits inside a form, do not put a <code>&lt;form&gt;</code> in the fragment. Apply the same permission checks as on the full page.</p>
+    </section>
 </article>
 <div class="ws-demo-next"><a href="{% url 'datatable-implementation' %}">See how the datatable works <span aria-hidden="true">→</span></a></div>
 {% endblock %}

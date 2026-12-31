@@ -248,6 +248,7 @@
 .ws-datatable__footer,
 .ws-datatable__actions,
 .ws-datatable__filter-header,
+.ws-datatable__details-header,
 .ws-datatable__filter-actions {
     display: flex;
     flex-wrap: wrap;
@@ -394,11 +395,13 @@
 }
 
 .ws-datatable__footer p,
-.ws-datatable__filter-header h2 {
+.ws-datatable__filter-header h2,
+.ws-datatable__details-header h2 {
     margin: 0;
 }
 
-.ws-datatable__filters {
+.ws-datatable__filters,
+.ws-datatable__details {
     box-sizing: border-box;
     inset: 0 0 0 auto;
     width: min(24rem, 100%);
@@ -412,11 +415,17 @@
     color: inherit;
 }
 
-.ws-datatable__filters::backdrop {
+.ws-datatable__details {
+    width: min(48rem, 100%);
+}
+
+.ws-datatable__filters::backdrop,
+.ws-datatable__details::backdrop {
     background: rgb(17 17 17 / 70%);
 }
 
-.ws-datatable__filter-body {
+.ws-datatable__filter-body,
+.ws-datatable__details-body {
     display: grid;
     gap: 1rem;
     padding: 1rem;
@@ -424,6 +433,16 @@
 
 .ws-datatable__filter-header {
     justify-content: space-between;
+}
+
+.ws-datatable__details-body {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+}
+
+.ws-datatable__details-header > button {
+    margin-inline-start: auto;
 }
 
 .ws-datatable__filter-field label {

@@ -123,6 +123,8 @@ class WSDatatable(_WidgetMedia, forms.Widget):
         detail_url=None,
         edit_url=None,
         delete_url=None,
+        detail_sidebar_url=None,
+        detail_title="Details",
         empty_message="No results found",
         loading_message="Loading…",
         loading_delay=300,
@@ -142,6 +144,7 @@ class WSDatatable(_WidgetMedia, forms.Widget):
         self.detail_url = detail_url
         self.edit_url = edit_url
         self.delete_url = delete_url
+        self.detail_sidebar_url = detail_sidebar_url
         self.filterable = filterable
         self.filters = next((source for source in (
             filters, filter_attributes, filter_fields, getattr(columns, "filters", None)
@@ -157,6 +160,7 @@ class WSDatatable(_WidgetMedia, forms.Widget):
             "loading_message": loading_message,
             "loading_delay": loading_delay,
             "end_message": end_message,
+            "detail_title": detail_title,
             "filter_dialog_title": filter_dialog_title,
             "apply_filters_label": apply_filters_label,
             "clear_filters_label": clear_filters_label,
@@ -178,6 +182,7 @@ class WSDatatable(_WidgetMedia, forms.Widget):
             detail_url=self._action_url(self.detail_url),
             edit_url=self._action_url(self.edit_url),
             delete_url=self._action_url(self.delete_url),
+            detail_sidebar_url=self._action_url(self.detail_sidebar_url),
             filters=filters,
         )
         return context
