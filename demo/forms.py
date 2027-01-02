@@ -96,7 +96,16 @@ class CountryRecordForm(forms.ModelForm):
     class Meta:
         model = Country
         fields = ("name", "code", "region")
-        labels = {"code": "Three-letter code"}
+        labels = {"code": "ISO code"}
+        help_texts = {"code": "e.g. JPN", "region": "Pick one or type it"}
+        widgets = {
+            "name": forms.TextInput(attrs={"autofocus": True, "autocomplete": "off"}),
+            "code": forms.TextInput(attrs={"class": "ws-demo-code-input", "autocomplete": "off", "spellcheck": "false"}),
+            "region": forms.TextInput(attrs={"list": "country-regions", "autocomplete": "off"}),
+        }
+
+    def regions(self):
+        return Country.objects.order_by("region").values_list("region", flat=True).distinct()
 
     def clean_code(self):
         code = self.cleaned_data["code"].upper()

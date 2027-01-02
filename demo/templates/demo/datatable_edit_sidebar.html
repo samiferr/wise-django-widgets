@@ -1,10 +1,26 @@
-<div class="ws-demo-record">
+<div class="ws-demo-record ws-demo-record-panel">
     <form method="post">
         {% if not pages_export %}{% csrf_token %}{% endif %}
-        {{ form.as_p }}
-        <div class="ws-demo-record-actions">
-            <button type="submit" class="ws-demo-submit"{% if pages_export %} disabled{% endif %}>Save country</button>
+        {{ form.non_field_errors }}
+        <div class="ws-demo-fields">
+            {% for field in form %}
+                <div class="ws-demo-field ws-demo-field--{{ field.name }}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        {{ field.errors }}
+                    {% elif field.help_text %}
+                        <p class="ws-demo-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <datalist id="country-regions">
+            {% for region in form.regions %}<option value="{{ region }}"></option>{% endfor %}
+        </datalist>
+        <div class="ws-demo-record-actions ws-demo-panel-actions">
             <button type="button" class="ws-datatable__button" data-sidebar-action="close">Cancel</button>
+            <button type="submit" class="ws-demo-submit"{% if pages_export %} disabled{% endif %}>{% if country %}Save changes{% else %}Add country{% endif %}</button>
         </div>
     </form>
     {% if pages_export %}<p>This static preview cannot save changes. Run the demo locally to try it.</p>{% endif %}

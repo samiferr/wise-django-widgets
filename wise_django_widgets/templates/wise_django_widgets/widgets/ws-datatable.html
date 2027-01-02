@@ -40,10 +40,10 @@
             {% if widget.create_dialog_url %}
                 <a class="ws-datatable__button ws-datatable__button--primary ws-datatable__create" data-action="create"
                    href="{{ widget.create_url|default:widget.create_dialog_url }}" aria-haspopup="dialog"
-                   @click="openSidebar($event, 'create')">{{ widget.create_label }}</a>
+                   @click="openSidebar($event, 'create')"><svg class="lucide lucide-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>{{ widget.create_label }}</a>
             {% elif widget.create_url %}
                 <a class="ws-datatable__button ws-datatable__button--primary ws-datatable__create" data-action="create"
-                   href="{{ widget.create_url }}">{{ widget.create_label }}</a>
+                   href="{{ widget.create_url }}"><svg class="lucide lucide-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M12 5v14"/></svg>{{ widget.create_label }}</a>
             {% endif %}
         </div>
     {% endif %}
@@ -54,7 +54,7 @@
             <div class="ws-datatable__filter-body">
                 <div class="ws-datatable__filter-header">
                     <h2 :id="$id('ws-datatable-filter-title')">{{ widget.filter_dialog_title }}</h2>
-                    <button type="button" class="ws-datatable__button" @click="$refs.filters.close()">{{ widget.close_filters_label }}</button>
+                    <button type="button" class="ws-datatable__icon-button" aria-label="{{ widget.close_filters_label }}" @click="$refs.filters.close()"><svg class="lucide lucide-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 {% for filter in widget.filters %}
                     <div class="ws-datatable__filter-field {{ filter.css_class }}">

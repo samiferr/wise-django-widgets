@@ -398,6 +398,8 @@ document.addEventListener('alpine:init', () => {
                 const html = await this.readFragment(response);
                 if (controller.signal.aborted) return;
                 this.showFragment(html);
+                // The attribute alone does nothing on markup inserted into an open dialog.
+                this.panel(this.sidebarKind).content.querySelector('[autofocus]')?.focus();
             } catch {
                 if (controller.signal.aborted) return;
                 this.sidebarError = 'Could not load this content.';
