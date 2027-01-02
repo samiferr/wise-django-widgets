@@ -215,6 +215,8 @@ class WSDatatable(_WidgetMedia, forms.Widget):
             has_create=bool(create_url or create_dialog_url),
             api_url=str(self.api_url),
             columns=self.columns,
+            flag_column=next((column["key"] for column in self.columns if column.get("format") != "id"), None),
+            actions_after=next((column["key"] for column in self.columns if column.get("format") == "id"), None),
             filters=filters,
             has_sidebar=any(url for name, url in actions.items() if name.endswith("_sidebar_url")),
             has_actions=any(actions.values()),

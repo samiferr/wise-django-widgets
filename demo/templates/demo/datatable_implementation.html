@@ -28,7 +28,7 @@ if (controller.signal.aborted) return;
 if (!Array.isArray(data.results)) throw new Error('Invalid table response');
 const next = data.next ? new URL(data.next, url).href : null;
 this.items = append ? [...this.items, ...data.results] : data.results;</code></pre>
-        <p>Scroll and <strong>Load more</strong> both use the returned <code>next</code> URL. During a page request, the loading flag prevents a second request for the same page. The active sort header exposes its direction using <code>aria-sort</code>.</p>
+        <p>Scrolling, or <strong>Load more</strong> when infinite scroll is off, uses the returned <code>next</code> URL. During a page request, the loading flag prevents a second request for the same page. The active sort header exposes its direction using <code>aria-sort</code>.</p>
     </section>
 
     <section>
@@ -119,5 +119,5 @@ class CountryDeleteSidebar(SidebarSaveMixin, CountryDelete):
         <p>GitHub Pages reads the same dataset as static JSON and applies search, sorting, and filters in the browser. The export renders the detail pages and sidebar fragments for every country, and the create form. A static host cannot accept a POST, so the save and delete buttons there are disabled.</p>
     </section>
 </article>
-<div class="ws-demo-next"><a href="{% url 'datatable-demo' %}">Back to the datatable demo <span aria-hidden="true">→</span></a></div>
+<div class="ws-demo-next"><a href="{% url 'datatable-demo' %}">Back to the datatable demo {% include "demo/icons/arrow-right.html" %}</a></div>
 {% endblock %}

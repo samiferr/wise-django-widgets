@@ -40,8 +40,8 @@
             x-cloak
             @click="clearSelection()"
             aria-label="{% block clear_label %}Clear value{% endblock %}"
-        ><span aria-hidden="true">&times;</span></button>
-        <span class="ws-autocomplete__chevron {{ widget.css_prefix }}__chevron" :class="{ 'ws-autocomplete__chevron--open {{ widget.css_prefix }}__chevron--open': isOpen }" x-cloak aria-hidden="true"></span>
+        ><svg class="lucide lucide-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <svg class="lucide lucide-chevron-down ws-autocomplete__chevron {{ widget.css_prefix }}__chevron" :class="{ 'ws-autocomplete__chevron--open {{ widget.css_prefix }}__chevron--open': isOpen }" x-cloak viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
     </div>
 
     <div class="ws-autocomplete__panel {{ widget.css_prefix }}__panel" x-show="isOpen" x-cloak x-ref="panel" @scroll.passive="onScroll($event)">

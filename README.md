@@ -12,6 +12,10 @@ Extra widgets for Django forms, built with Django, Django REST Framework, Alpine
 
 `WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links. Set `detail_sidebar_url`, `edit_sidebar_url`, or `delete_sidebar_url` to a view that renders an HTML fragment with a Django template, and that row action opens in a wide sidebar on the right. A sidebar form saves in place: answer `204` to close the sidebar and reload the table in place, with focus on the edited row (or the next row after a delete) and a success message. Set `create_dialog_url` to add a toolbar button that opens a create form the same way, in a centred dialog.
 
+`wise_django_widgets.navigation` keeps a menu tree separate from its presentation. Build one shared `Navigation` from `NavigationLink` and `NavigationGroup` nodes, add `NavigationMixin` to views to resolve the tree per request, and render the bundled topbar or sidebar templates. Links and groups support icons, permissions, visibility, and active-state callbacks.
+
+`wise_django_widgets.tabs` renders tab links with a panel that loads each tab's HTML from a Django view. Build `Tabs([Tab("Overview", url_name="project-overview"), ...])` in a view, then render `{{ tabs }}` in the template and `{{ tabs.media.css }}` and `{{ tabs.media.js }}` with the page assets. A tab loads when first opened and keeps its content; pass `cache=False` to fetch on every visit. The active indicator slides between tabs, and motion is turned off when the visitor asks for reduced motion.
+
 ## Run the demo
 
 From this checkout, install the library and start the local Django site. The demo uses SQLite and seeds all 249 ISO 3166-1 countries and territories plus Kosovo during migration. Alpine is bundled with the package.
@@ -36,6 +40,12 @@ python manage.py runserver
 - [Datatable demo](http://127.0.0.1:8000/datatable/)
 - [Datatable usage guide](http://127.0.0.1:8000/datatable/docs/usage/)
 - [Datatable implementation walkthrough](http://127.0.0.1:8000/datatable/docs/implementation/)
+- [Simple data page pattern](http://127.0.0.1:8000/patterns/simple-data-page/)
+- [Navigation demo](http://127.0.0.1:8000/navigation/)
+- [Navigation usage guide](http://127.0.0.1:8000/navigation/docs/usage/)
+- [Navigation implementation walkthrough](http://127.0.0.1:8000/navigation/docs/implementation/)
+- [Tabs demo](http://127.0.0.1:8000/tabs/)
+- [Tabs usage guide](http://127.0.0.1:8000/tabs/docs/usage/)
 
 Run `python manage.py test demo` to check the widget, API, and documentation routes.
 
@@ -73,7 +83,7 @@ Render `{{ form.media.css }}` in the page head, `{{ form.country }}` inside the 
 
 The endpoint accepts `search`, `page`, and `page_size` and returns a `results` array with a unique `id` and a string `label` per item. `code`, `region`, and `flag_url` are optional. Set `next` to the URL of the next page or `null`. See the demo’s [DRF view and serializer](demo/api.py) and [URL configuration](demo/urls.py) for a working endpoint. The bundled `AutocompletePagination` accepts `page_size` and caps it at 50.
 
-The widgets share `ws-base.min.js` and `ws-base.min.css`. The autocomplete widgets share [a Django template](wise_django_widgets/templates/wise_django_widgets/widgets/ws-autocomplete-base.html), and the datatable adds `ws-datatable.js` for its search, filters, and sort controls. CSS selectors and theme properties use the `ws-` prefix.
+The widgets share `ws-base.min.js` and `ws-base.min.css`. The autocomplete widgets share [a Django template](wise_django_widgets/templates/wise_django_widgets/widgets/ws-autocomplete-base.html), and the datatable adds `ws-datatable.js` for its search, filters, and sort controls. The navigation widget ships with default [topbar](wise_django_widgets/templates/wise_django_widgets/widgets/ws-navigation-topbar.html) and [sidebar](wise_django_widgets/templates/wise_django_widgets/widgets/ws-navigation-sidebar.html) templates that projects can use or override. CSS selectors and theme properties use the `ws-` prefix.
 
 When changing the shared assets, edit `ws-base.js` or `ws-base.css` and regenerate the minified copies:
 

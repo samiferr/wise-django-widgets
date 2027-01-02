@@ -4,9 +4,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.forms import CharField, Form
-from django.test import Client, SimpleTestCase, TestCase
+from django.template.loader import render_to_string
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.views.generic.base import ContextMixin
 
+from wise_django_widgets.navigation import Navigation, NavigationGroup, NavigationLink, NavigationMixin
+from wise_django_widgets.tabs import Tab, Tabs
 from wise_django_widgets.widgets import WSAutocompleteInput, WSAutocompleteSelect, WSAutocompleteTableSelect, WSDatatable
 
 from .export_pages import export_pages
@@ -92,6 +96,243 @@ class WidgetTests(SimpleTestCase):
         self.assertIn('data-url="/records/{id}/edit/"', html)
 
 
+class FakeUser:
+    def __init__(self, *permissions, is_staff=False):
+        self.permissions = set(permissions)
+        self.is_staff = is_staff
+
+    def has_perm(self, permission):
+        return permission in self.permissions
+
+    def has_perms(self, permissions):
+        return all(permission in self.permissions for permission in permissions)
+
+
+class HasPermOnlyUser:
+    def __init__(self, permission, is_staff=False):
+        self.permission = permission
+        self.is_staff = is_staff
+
+    def has_perm(self, permission):
+        return permission == self.permission
+
+
+class NavigationTests(SimpleTestCase):
+    def request_for(self, path, user=None):
+        request = RequestFactory().get(path)
+        if user is not None:
+            request.user = user
+        return request
+
+    def test_resolve_filters_permissions_visibility_and_empty_groups(self):
+        tree = Navigation([
+            NavigationLink("Public", "/public/"),
+            NavigationLink("Admin", "/admin/", permissions="auth.view_user"),
+            NavigationGroup("Empty", [NavigationLink("Hidden", "/hidden/", visible=False)]),
+            NavigationGroup("Nested", [
+                NavigationGroup("Child group", [
+                    NavigationLink("Secret", "/secret/", permissions="reports.view"),
+                    NavigationLink("Visible", "/visible/"),
+                ]),
+            ]),
+        ])
+
+        items = tree.resolve(self.request_for("/public/", FakeUser("auth.view_user")))
+        self.assertEqual([item.label for item in items], ["Public", "Admin", "Nested"])
+        self.assertEqual([child.label for child in items[2].children], ["Child group"])
+        self.assertEqual([child.label for child in items[2].children[0].children], ["Visible"])
+
+        public_only = tree.resolve(self.request_for("/public/"))
+        self.assertEqual([item.label for item in public_only], ["Public", "Nested"])
+        self.assertEqual([child.label for child in public_only[1].children[0].children], ["Visible"])
+
+    def test_permissions_accept_callable_lists_and_has_perm_fallback(self):
+        tree = Navigation([
+            NavigationLink("Staff", "/staff/", permissions=lambda request: request.user.is_staff),
+            NavigationLink("Reports", "/reports/", permissions="reports.view"),
+            NavigationLink("Docs", "/docs/", permissions=["docs.view", "docs.edit"]),
+        ])
+
+        staff = FakeUser("reports.view", "docs.view", "docs.edit", is_staff=True)
+        self.assertEqual(
+            [item.label for item in tree.resolve(self.request_for("/staff/", staff))],
+            ["Staff", "Reports", "Docs"],
+        )
+
+        limited = FakeUser("reports.view")
+        self.assertEqual(
+            [item.label for item in tree.resolve(self.request_for("/staff/", limited))],
+            ["Reports"],
+        )
+
+        fallback = HasPermOnlyUser("reports.view")
+        self.assertEqual(
+            [item.label for item in tree.resolve(self.request_for("/staff/", fallback))],
+            ["Reports"],
+        )
+
+    def test_path_matching_marks_links_and_groups_active(self):
+        tree = Navigation([
+            NavigationLink("Home", "/"),
+            NavigationGroup("Reports", [
+                NavigationLink("Sales", "/reports/sales/"),
+                NavigationLink("Docs", "/reports/docs/"),
+            ]),
+            NavigationLink("External", "https://example.com/"),
+        ])
+
+        for path in ("/reports/sales?page=2", "/reports/sales/", "/reports/sales"):
+            with self.subTest(path=path):
+                items = tree.resolve(self.request_for(path))
+                self.assertFalse(items[0].active)
+                self.assertTrue(items[1].active)
+                self.assertTrue(items[1].children[0].active)
+                self.assertFalse(items[1].children[1].active)
+                self.assertFalse(items[2].active)
+
+        home = tree.resolve(self.request_for("/"))
+        self.assertTrue(home[0].active)
+        self.assertFalse(home[1].active)
+        self.assertFalse(home[2].active)
+
+    def test_explicit_and_callable_active_values_override_path_matching(self):
+        tree = Navigation([
+            NavigationLink("Always", "/one/", active=True),
+            NavigationLink("Never", "/two/", active=False),
+            NavigationLink("Callable", "/three/", active=lambda request: request.path.startswith("/admin/")),
+            NavigationGroup("Group", [NavigationLink("Child", "/child/")], active=True),
+        ])
+        items = tree.resolve(self.request_for("/admin/other/"))
+        self.assertTrue(items[0].active)
+        self.assertFalse(items[1].active)
+        self.assertTrue(items[2].active)
+        self.assertTrue(items[3].active)
+
+    def test_url_name_reverses_routes_and_validates_link_arguments(self):
+        tree = Navigation([NavigationLink("Country", url_name="datatable-country-details", kwargs={"pk": 7})])
+        item = tree.resolve(self.request_for("/datatable/countries/7/"))[0]
+        self.assertEqual(item.url, reverse("datatable-country-details", kwargs={"pk": 7}))
+        self.assertTrue(item.active)
+
+        with self.assertRaises(ValueError):
+            NavigationLink("Both", "/x/", url_name="x")
+        with self.assertRaises(ValueError):
+            NavigationLink("Neither")
+        with self.assertRaises(TypeError):
+            Navigation().add("not a node")
+        with self.assertRaises(TypeError):
+            NavigationGroup("Group", ["not a node"])
+
+    def test_register_nodes_dynamically_and_snapshot_resolution(self):
+        tree = Navigation()
+        tree.link("First", "/first/")
+        second = NavigationLink("Second", "/second/")
+        tree.register(second)
+        group = tree.group("Group", [NavigationLink("Child", "/child/")])
+        group.link("Nested", "/nested/")
+        self.assertEqual(len(tree), 3)
+
+        items = tree.resolve(self.request_for("/first/"))
+        self.assertEqual([item.label for item in items], ["First", "Second", "Group"])
+        self.assertEqual([child.label for child in items[2].children], ["Child", "Nested"])
+
+        group.link("Later", "/later/")
+        tree.add(NavigationLink("Third", "/third/"))
+        self.assertEqual(len(items), 3)
+        self.assertEqual([child.label for child in items[2].children], ["Child", "Nested"])
+
+        tree.remove(second)
+        self.assertEqual(
+            [item.label for item in tree.resolve(self.request_for("/first/"))],
+            ["First", "Group", "Third"],
+        )
+        tree.clear()
+        self.assertEqual(tree.resolve(self.request_for("/first/")), ())
+
+    def test_navigation_mixin_adds_resolved_items_and_honors_context_name(self):
+        tree = Navigation([NavigationLink("First", "/first/")])
+
+        class PageView(NavigationMixin, ContextMixin):
+            navigation = tree
+            navigation_context_name = "menu"
+
+        view = PageView()
+        view.request = self.request_for("/first/")
+        context = view.get_context_data(existing="value")
+        self.assertEqual(context["existing"], "value")
+        self.assertEqual([item.label for item in context["menu"]], ["First"])
+        self.assertTrue(context["menu"][0].active)
+        self.assertEqual(view.get_context_data(menu=("custom",))["menu"], ("custom",))
+
+        class EmptyView(NavigationMixin, ContextMixin):
+            pass
+
+        empty = EmptyView()
+        empty.request = self.request_for("/")
+        self.assertEqual(empty.get_context_data()["navigation"], ())
+
+    def test_default_templates_render_topbar_and_sidebar_from_items(self):
+        tree = Navigation([
+            NavigationLink("Home", "/", icon="⌂"),
+            NavigationGroup("Reports", [
+                NavigationLink("Sales", "/sales/", css_class="promo", metadata={"badge": "new"}),
+                NavigationGroup("More", [NavigationLink("Stock", "/stock/")]),
+            ]),
+        ])
+        items = tree.resolve(self.request_for("/sales/"))
+        self.assertTrue(items[0].is_link)
+        self.assertFalse(items[0].is_group)
+        self.assertTrue(items[1].is_group)
+        self.assertTrue(items[1].has_children)
+        self.assertEqual(items[1].children[0].metadata, {"badge": "new"})
+
+        topbar = render_to_string(
+            "wise_django_widgets/widgets/ws-navigation-topbar.html",
+            {"items": items, "navigation_label": "Main menu"},
+        )
+        self.assertIn('<nav class="ws-navigation ws-navigation--topbar" aria-label="Main menu">', topbar)
+        self.assertIn('<details class="ws-navigation__dropdown" name="ws-navigation-topbar">', topbar)
+        self.assertEqual(topbar.count('name="ws-navigation-topbar"'), 1)
+        self.assertIn('<summary class="ws-navigation__group-label">', topbar)
+        self.assertIn('href="/sales/" aria-current="page"', topbar)
+        self.assertIn('class="ws-navigation__link ws-navigation__link--active promo"', topbar)
+        self.assertIn('<span class="ws-navigation__icon" aria-hidden="true">⌂</span>', topbar)
+        self.assertIn("ws-navigation__item--active", topbar)
+
+        sidebar = render_to_string(
+            "wise_django_widgets/widgets/ws-navigation-sidebar.html",
+            {"items": items, "navigation_label": "Sidebar menu"},
+        )
+        self.assertIn('<nav class="ws-navigation ws-navigation--sidebar" aria-label="Sidebar menu">', sidebar)
+        self.assertIn('<span class="ws-navigation__section-label">', sidebar)
+        self.assertIn("ws-navigation__section--active", sidebar)
+        self.assertIn('class="ws-navigation__link ws-navigation__link--active promo" href="/sales/" aria-current="page"', sidebar)
+        self.assertIn("ws-navigation__group-label", sidebar)
+        self.assertIn('href="/stock/"', sidebar)
+
+        default_topbar = render_to_string("wise_django_widgets/widgets/ws-navigation-topbar.html", {"items": items})
+        self.assertIn('aria-label="Site navigation"', default_topbar)
+        from_context = render_to_string("wise_django_widgets/widgets/ws-navigation-topbar.html", {"navigation": items})
+        self.assertIn('href="/sales/" aria-current="page"', from_context)
+        sidebar_from_context = render_to_string(
+            "wise_django_widgets/widgets/ws-navigation-sidebar.html",
+            {"navigation": items},
+        )
+        self.assertIn('href="/stock/"', sidebar_from_context)
+
+    def test_templates_escape_labels_urls_and_icons(self):
+        tree = Navigation([NavigationLink("<script>", "/search/?q=1&x=2", icon="<b>")])
+        html = render_to_string(
+            "wise_django_widgets/widgets/ws-navigation-sidebar.html",
+            {"items": tree.resolve(self.request_for("/"))},
+        )
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("<b>", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertIn("&lt;b&gt;", html)
+        self.assertIn("/search/?q=1&amp;x=2", html)
+
+
 class DemoTests(TestCase):
     def test_form_accepts_custom_text(self):
         response = self.client.post(reverse("autocomplete-demo"), {"country": "Atlantis"})
@@ -169,6 +410,44 @@ class DemoTests(TestCase):
         self.assertContains(self.client.get(reverse("autocomplete-table-select-implementation")), "cellValue")
         self.assertContains(self.client.get(reverse("datatable-usage")), "OrderingFilter")
         self.assertContains(self.client.get(reverse("datatable-implementation")), "controller.signal.aborted")
+        self.assertContains(self.client.get(reverse("navigation-usage")), "NavigationMixin")
+        self.assertContains(self.client.get(reverse("navigation-implementation")), "resolve(request)")
+
+    def test_navigation_demo_uses_shared_topbar_and_previews(self):
+        response = self.client.get(reverse("navigation-demo"))
+        self.assertContains(response, 'class="ws-navigation ws-navigation--topbar"')
+        self.assertContains(response, 'class="ws-navigation ws-navigation--sidebar"')
+        self.assertContains(response, 'aria-label="Widget documentation"')
+        self.assertContains(response, 'aria-label="Example topbar navigation"')
+        self.assertContains(response, 'href="/navigation/" aria-current="page"')
+        self.assertContains(response, "wise_django_widgets/css/ws-base.min.css")
+        home = self.client.get(reverse("autocomplete-demo"))
+        self.assertContains(home, 'href="/" aria-current="page"')
+
+    def test_simple_data_page_has_a_title_and_the_full_datatable(self):
+        response = self.client.get(reverse("simple-data-page"))
+        self.assertContains(response, "<h1>Countries</h1>", html=True)
+        self.assertContains(response, 'href="/patterns/simple-data-page/" aria-current="page"')
+        for hook in (
+            "ws-datatable__search-input", "data-create-url=", 'class="ws-datatable__dialog"',
+            'class="ws-datatable__sidebar"', "data-details-url=", "data-edit-url=", "data-delete-url=",
+        ):
+            self.assertContains(response, hook)
+
+    def test_datatable_id_column_leaves_the_flag_with_the_name(self):
+        widget = WSDatatable(api_url="/records/", columns=[{"key": "id", "format": "id"}, "name"])
+        self.assertEqual(widget.get_context("table", None, {})["widget"]["flag_column"], "name")
+        rows = self.client.get(reverse("country-rows"), {"ordering": "-id", "page_size": 2}).json()["results"]
+        self.assertGreater(rows[0]["id"], rows[1]["id"])
+
+    def test_datatable_row_actions_sit_in_a_menu_after_the_id_column(self):
+        options = {"api_url": "/records/", "edit_url": "/records/0/edit/"}
+        html = WSDatatable(columns=[{"key": "id", "format": "id"}, "name"], **options).render("table", None)
+        self.assertIn('class="ws-datatable__menu" popover', html)
+        self.assertLess(html.index('data-column-key="id"'), html.index("ws-datatable__menu-button"))
+        self.assertLess(html.index("ws-datatable__menu-button"), html.index('data-column-key="name"'))
+        html = WSDatatable(columns=["name"], **options).render("table", None)
+        self.assertLess(html.index('data-column-key="name"'), html.index("ws-datatable__menu-button"))
 
     def test_datatable_api_filters_orders_and_pages_rows(self):
         response = self.client.get(reverse("country-rows"), {
@@ -246,8 +525,9 @@ class DemoTests(TestCase):
         invalid = client.post(create, {**data, **token, "code": "1"})
         self.assertContains(invalid, "Enter a three-letter country code.")
         self.assertFalse(Country.objects.filter(name="Example").exists())
-        self.assertEqual(client.post(create, {**data, **token}).status_code, 204)
-        self.assertTrue(Country.objects.filter(code="ZZZ").exists())
+        created = client.post(create, {**data, **token})
+        self.assertEqual(created.status_code, 204)
+        self.assertEqual(created["X-Record-Id"], str(Country.objects.get(code="ZZZ").pk))
 
     def test_datatable_sidebar_edits_and_deletes_records(self):
         client = Client(enforce_csrf_checks=True)
@@ -273,6 +553,28 @@ class DemoTests(TestCase):
         self.assertEqual(client.post(delete, token).status_code, 204)
         self.assertFalse(Country.objects.filter(pk=country.pk).exists())
 
+    def test_tabs_render_links_panels_and_fragments(self):
+        response = self.client.get(reverse("tabs-demo"))
+        self.assertContains(response, 'role="tab"', count=3)
+        self.assertContains(response, 'role="tabpanel"', count=3)
+        self.assertContains(response, f'href="{reverse("tabs-regions")}"')
+        self.assertContains(response, "wise_django_widgets/js/ws-tabs.js")
+        self.assertContains(response, "alpine.min.js", count=1)
+        for route in ("tabs-overview", "tabs-regions", "tabs-countries"):
+            self.assertNotContains(self.client.get(reverse(route)), "<html")
+
+    def test_tabs_reject_invalid_definitions(self):
+        tab = Tab("One", "/one/")
+        for build in (
+            lambda: Tabs([]),
+            lambda: Tabs([tab, tab]),
+            lambda: Tabs([tab], active="missing"),
+            lambda: Tab("One"),
+            lambda: Tab("\u2026", "/one/"),
+        ):
+            with self.assertRaises(ValueError):
+                build()
+
     def test_pages_export_uses_project_prefix_and_contains_world_data(self):
         with TemporaryDirectory() as directory:
             output = Path(directory)
@@ -282,6 +584,8 @@ class DemoTests(TestCase):
             select = (output / "select" / "index.html").read_text(encoding="utf-8")
             table_select = (output / "table-select" / "index.html").read_text(encoding="utf-8")
             datatable = (output / "datatable" / "index.html").read_text(encoding="utf-8")
+            navigation = (output / "navigation" / "index.html").read_text(encoding="utf-8")
+            navigation_usage = (output / "navigation" / "docs" / "usage" / "index.html").read_text(encoding="utf-8")
             countries = json.loads((output / "api" / "countries.json").read_bytes())
 
             self.assertIn('data-api-url="/wise-django-widgets/api/countries.json"', demo)
@@ -299,6 +603,13 @@ class DemoTests(TestCase):
             self.assertIn('data-url="/wise-django-widgets/datatable/countries/{id}/"', datatable)
             self.assertNotIn('data-url="/wise-django-widgets/datatable/countries/{id}/edit/"', datatable)
             self.assertIn('data-create-url="/wise-django-widgets/datatable/countries/create/dialog/"', datatable)
+            simple = (output / "patterns" / "simple-data-page" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('x-data="wsDatatable(loadSampleSuggestions)"', simple)
+            self.assertNotIn('data-url="/wise-django-widgets/datatable/countries/{id}/edit/"', simple)
+            self.assertIn('class="ws-navigation ws-navigation--topbar"', navigation)
+            self.assertIn('class="ws-navigation ws-navigation--sidebar"', navigation)
+            self.assertIn('href="/wise-django-widgets/navigation/" aria-current="page"', navigation)
+            self.assertIn('href="/wise-django-widgets/navigation/docs/usage/" aria-current="page"', navigation_usage)
             create = (output / "datatable" / "countries" / "create" / "dialog" / "index.html").read_text(encoding="utf-8")
             self.assertIn("static preview cannot save", create)
             self.assertNotIn("csrfmiddlewaretoken", create)
@@ -314,6 +625,11 @@ class DemoTests(TestCase):
             self.assertTrue((output / "table-select" / "docs" / "usage" / "index.html").is_file())
             self.assertTrue((output / "table-select" / "docs" / "implementation" / "index.html").is_file())
             self.assertTrue((output / "datatable" / "docs" / "implementation" / "index.html").is_file())
+            self.assertTrue((output / "navigation" / "docs" / "usage" / "index.html").is_file())
+            self.assertTrue((output / "navigation" / "docs" / "implementation" / "index.html").is_file())
+            tabs = (output / "tabs" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/wise-django-widgets/tabs/regions/"', tabs)
+            self.assertTrue((output / "tabs" / "regions" / "index.html").is_file())
             japan = next(row for row in countries["results"] if row["code"] == "JPN")
             record = output / "datatable" / "countries" / str(japan["id"]) / "index.html"
             self.assertIn("Japan", record.read_text(encoding="utf-8"))

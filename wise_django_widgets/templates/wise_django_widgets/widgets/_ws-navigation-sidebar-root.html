@@ -1,0 +1,14 @@
+{% for item in items %}
+    {% if item.is_group %}
+        <li class="ws-navigation__section{% if item.active %} ws-navigation__section--active{% endif %}{% if item.css_class %} {{ item.css_class }}{% endif %}">
+            <span class="ws-navigation__section-label">{% if item.icon %}<span class="ws-navigation__icon" aria-hidden="true">{{ item.icon }}</span>{% endif %}{{ item.label }}</span>
+            <ul class="ws-navigation__sublist">
+                {% for child in item.children %}
+                    {% include "wise_django_widgets/widgets/_ws-navigation-sidebar-item.html" with item=child only %}
+                {% endfor %}
+            </ul>
+        </li>
+    {% else %}
+        {% include "wise_django_widgets/widgets/_ws-navigation-sidebar-item.html" with item=item only %}
+    {% endif %}
+{% endfor %}

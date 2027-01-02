@@ -1,0 +1,20 @@
+<div class="ws-tabs" x-data="wsTabs" data-active="{{ widget.active }}" data-cache="{{ widget.cache|yesno:'true,false' }}" data-loading-delay="{{ widget.loading_delay }}">
+    <div class="ws-tabs__list" role="tablist" aria-label="{{ widget.label }}" x-ref="list" @keydown="onKeydown($event)">
+        {% for tab in widget.tabs %}
+            <a class="ws-tabs__tab" role="tab" id="{{ widget.name }}-tab-{{ tab.id }}" href="{{ tab.url }}" data-tab="{{ tab.id }}" aria-controls="{{ widget.name }}-panel-{{ tab.id }}" aria-selected="{% if tab.id == widget.active %}true{% else %}false{% endif %}"{% if tab.id != widget.active %} tabindex="-1"{% endif %} :aria-selected="String(active === $el.dataset.tab)" :tabindex="active === $el.dataset.tab ? null : -1" @click="onClick($event)">{% if tab.icon %}<span class="ws-tabs__icon" aria-hidden="true">{{ tab.icon }}</span>{% endif %}{{ tab.label }}</a>
+        {% endfor %}
+        <span class="ws-tabs__indicator" aria-hidden="true" x-ref="indicator"></span>
+    </div>
+    <div class="ws-tabs__body">
+        <div class="ws-tabs__loading" role="status">
+            <span x-show="slow" style="display: none"><span class="ws-tabs__spinner" aria-hidden="true"></span> {{ widget.loading_message }}</span>
+        </div>
+        <div class="ws-tabs__error" role="alert" x-show="failed" style="display: none">
+            <span>{{ widget.error_message }}</span>
+            <button type="button" class="ws-tabs__retry" @click="load(active)">{{ widget.retry_label }}</button>
+        </div>
+        {% for tab in widget.tabs %}
+            <div class="ws-tabs__panel" role="tabpanel" id="{{ widget.name }}-panel-{{ tab.id }}" aria-labelledby="{{ widget.name }}-tab-{{ tab.id }}" data-panel="{{ tab.id }}" tabindex="0"{% if tab.id != widget.active %} hidden{% endif %} :hidden="active !== $el.dataset.panel"></div>
+        {% endfor %}
+    </div>
+</div>

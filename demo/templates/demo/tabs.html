@@ -1,0 +1,15 @@
+{% extends "demo/base.html" %}
+
+{% block title %}Tabs widget{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>Tabs</code></p>
+    <h1>Tabs widget</h1>
+    <p class="ws-demo-lead">Each tab loads an HTML fragment from its own Django view when you first open it.</p>
+</div>
+
+{{ tabs }}
+
+<div class="ws-demo-next"><a href="{% url 'tabs-usage' %}">Use the tabs widget {% include "demo/icons/arrow-right.html" %}</a></div>
+{% endblock %}

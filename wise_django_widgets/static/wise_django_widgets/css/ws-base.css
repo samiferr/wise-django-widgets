@@ -86,17 +86,14 @@
 
 .ws-autocomplete__chevron {
     position: absolute;
-    inset-inline-end: 1rem;
-    width: 0.5rem;
-    height: 0.5rem;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: translateY(-2px) rotate(45deg);
+    inset-inline-end: 0.75rem;
+    width: 1rem;
+    height: 1rem;
     pointer-events: none;
 }
 
 .ws-autocomplete__chevron--open {
-    transform: translateY(2px) rotate(225deg);
+    transform: rotate(180deg);
 }
 
 .ws-autocomplete__panel {
@@ -328,9 +325,160 @@
     max-height: var(--ws-datatable-height);
     scroll-padding-block-start: 2.5rem;
     overflow: auto;
-    border: 1.5px solid var(--ws-autocomplete-border);
     background: var(--ws-panel, #fff);
     scrollbar-gutter: stable;
+}
+
+/* A slim, faint scrollbar that firms up while the table is in use. */
+.ws-datatable__viewport::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.ws-datatable__viewport::-webkit-scrollbar-track,
+.ws-datatable__viewport::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+.ws-datatable__viewport::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: rgb(127 127 127 / 22%);
+}
+
+.ws-datatable__viewport:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+    background: rgb(127 127 127 / 40%);
+}
+
+.ws-datatable__viewport::-webkit-scrollbar-thumb:hover {
+    background: rgb(127 127 127 / 70%);
+}
+
+/* Only where the rules above do not apply: these properties would override them. */
+@supports not selector(::-webkit-scrollbar) {
+    .ws-datatable__viewport {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(127 127 127 / 35%) transparent;
+    }
+}
+
+.ws-datatable__actions-heading {
+    width: 3.5rem;
+}
+
+.ws-datatable__visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ws-datatable__menu-button {
+    display: grid;
+    width: 2rem;
+    height: 1.5rem;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--ws-muted, #5f5f5f);
+    cursor: pointer;
+}
+
+.ws-datatable__menu-button .lucide {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.ws-datatable__menu-button:hover,
+.ws-datatable__menu-button:has(+ :popover-open) {
+    background: var(--ws-active, #ebebeb);
+    color: var(--ws-text, #000);
+}
+
+.ws-datatable__menu {
+    position: fixed;
+    inset: auto;
+    min-width: 9rem;
+    margin: 0;
+    padding: 8px;
+    border: 2px solid var(--ws-border, rgb(0 0 0 / 20%));
+    background: var(--ws-panel, #fff);
+    color: var(--ws-text, #000);
+    box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 15%);
+}
+
+.ws-datatable__menu:popover-open {
+    display: flex;
+    flex-direction: column;
+}
+
+.ws-datatable .ws-datatable__menu a {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.375rem 0.875rem;
+    color: var(--ws-text, #000);
+    text-decoration: none;
+    border-bottom: 1px solid var(--ws-divider, rgb(0 0 0 / 10%));
+    background: var(--ws-panel, #fff);
+}
+
+.ws-datatable .ws-datatable__menu a.ws-datatable__danger {
+    color: var(--ws-error, #c7162b);
+}
+
+.ws-datatable .ws-datatable__menu a:is(:hover, :focus-visible) {
+    background: var(--ws-hover, #f2f2f2);
+}
+
+.ws-datatable__menu .lucide {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+.ws-datatable__filter-button {
+    position: relative;
+    display: grid;
+    flex: none;
+    width: var(--ws-control-height, 2.32rem);
+    height: var(--ws-control-height, 2.32rem);
+    padding: 0;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ws-datatable__filter-button:hover {
+    background: var(--ws-hover, #f2f2f2);
+}
+
+.ws-datatable__filter-button:focus-visible {
+    outline: 2px solid var(--ws-focus, #0f6dcc);
+    outline-offset: -2px;
+}
+
+.ws-datatable__filter-button .lucide {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ws-datatable__filter-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 1rem;
+    padding: 0 0.25rem;
+    border-radius: 1rem;
+    background: var(--ws-primary, #0e8420);
+    color: #fff;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    text-align: center;
 }
 
 .ws-datatable__table tbody tr:hover,
@@ -379,6 +527,16 @@
     font-family: var(--ws-font-mono, ui-monospace, monospace);
 }
 
+.ws-datatable__cell-value[data-format="id"] {
+    white-space: nowrap;
+    color: var(--ws-muted, #5f5f5f);
+    font-family: var(--ws-font-mono, ui-monospace, monospace);
+}
+
+.ws-datatable__cell-value[data-format="id"] > span:not(:empty)::before {
+    content: "#";
+}
+
 .ws-datatable__cell-value[data-format="badge"] {
     padding: 0.125rem 0.375rem;
     background: var(--ws-info-fill, #e5eff9);
@@ -397,6 +555,11 @@
     margin-top: 0.75rem;
     color: var(--ws-muted, #5f5f5f);
     font-size: 0.875em;
+}
+
+.ws-datatable__count {
+    font-size: 0.75rem;
+    font-family: var(--ws-font-mono, ui-monospace, monospace);
 }
 
 .ws-datatable__footer p,
@@ -519,7 +682,8 @@
     to { transform: rotate(1turn); }
 }
 
-.ws-datatable__table tbody tr.ws-datatable__row--active {
+.ws-datatable__table tbody tr.ws-datatable__row--active,
+.ws-datatable__table tbody tr:has(.ws-datatable__menu:popover-open) {
     background: var(--ws-info-fill, #e5eff9);
     box-shadow: inset 3px 0 0 var(--ws-focus, #0f6dcc);
 }
@@ -527,32 +691,484 @@
 .ws-datatable__toasts {
     position: fixed;
     z-index: 30;
-    inset: auto 1rem 1rem auto;
-    max-width: calc(100% - 2rem);
+    inset: auto 0 calc(1.5rem + env(safe-area-inset-bottom, 0px)) 0;
+    display: flex;
+    justify-content: center;
+    padding-inline: 1rem;
+    pointer-events: none;
 }
 
 .ws-datatable__toast {
+    font-size: 0.875rem;
+    font-family: var(--ws-font-mono, ui-monospace, monospace);
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    background: var(--ws-success, #0e6b1c);
+    gap: 0.875rem;
+    min-width: min(22rem, 100%);
+    max-width: 32rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #1f2a24, #16181b 60%);
     color: #fff;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+    box-shadow: 0 1.25rem 2.5rem -0.5rem rgb(0 0 0 / 45%), 0 0.25rem 0.75rem rgb(0 0 0 / 25%);
+    pointer-events: auto;
+}
+
+.ws-datatable__toast-icon {
+    display: flex;
+    flex: none;
+    color: #22c55e;
+}
+
+.ws-datatable__toast-icon .lucide {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ws-datatable__toast-message {
+    flex: 1;
+    font-weight: 400;
+    overflow-wrap: anywhere;
 }
 
 .ws-datatable__toast button {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
     border: 0;
+    border-radius: 0.5rem;
     background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 1.25rem;
-    line-height: 1;
+    color: #a1a1aa;
     cursor: pointer;
+}
+
+.ws-datatable__toast button:hover {
+    background: rgb(255 255 255 / 10%);
+    color: #fff;
+}
+
+.ws-datatable__toast button:focus-visible {
+    outline: 2px solid #9cf;
+    outline-offset: -2px;
+}
+
+.ws-datatable__toast--moving {
+    transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+.ws-datatable__toast--away {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-datatable__toast--away {
+        transform: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .ws-datatable__spinner {
         animation-duration: 2s;
     }
+}
+
+.ws-navigation {
+    --ws-navigation-surface: var(--ws-panel, #fff);
+    --ws-navigation-text: var(--ws-text, #000);
+    --ws-navigation-muted: var(--ws-muted, #5f5f5f);
+    --ws-navigation-border: var(--ws-border, rgb(0 0 0 / 20%));
+    --ws-navigation-divider: var(--ws-divider, rgb(0 0 0 / 10%));
+    --ws-navigation-hover: var(--ws-hover, #f2f2f2);
+    --ws-navigation-active: var(--ws-active, #ebebeb);
+    --ws-navigation-accent: var(--ws-focus, #0f6dcc);
+    color: var(--ws-navigation-text);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.ws-navigation__list,
+.ws-navigation__submenu,
+.ws-navigation__sublist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ws-navigation .ws-navigation__link,
+.ws-navigation .ws-navigation__group-label,
+.ws-navigation .ws-navigation__section-label {
+    color: var(--ws-navigation-text);
+    text-decoration: none;
+}
+
+.ws-navigation .ws-navigation__link,
+.ws-navigation .ws-navigation__group-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ws-navigation__icon {
+    flex: none;
+    line-height: 1;
+}
+
+.ws-navigation__icon svg {
+    display: block;
+    width: 1.15em;
+    height: 1.15em;
+}
+
+.ws-navigation .ws-navigation__link:hover,
+.ws-navigation .ws-navigation__dropdown > .ws-navigation__group-label:hover {
+    background: var(--ws-navigation-hover);
+}
+
+.ws-navigation .ws-navigation__link:focus-visible,
+.ws-navigation .ws-navigation__group-label:focus-visible {
+    outline: 3px solid var(--ws-navigation-accent);
+    outline-offset: -3px;
+}
+
+.ws-navigation .ws-navigation__link--active,
+.ws-navigation .ws-navigation__link[aria-current="page"] {
+    background: var(--ws-navigation-active);
+    font-weight: 600;
+}
+
+.ws-navigation__group-label {
+    cursor: pointer;
+    list-style: none;
+}
+
+.ws-navigation__group-label::-webkit-details-marker {
+    display: none;
+}
+
+.ws-navigation--topbar {
+    padding-inline: 0.75rem;
+    background: var(--ws-navigation-surface);
+    border-bottom: 1px solid var(--ws-navigation-border);
+}
+
+.ws-navigation--topbar > .ws-navigation__list {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+}
+
+.ws-navigation--topbar > .ws-navigation__list > .ws-navigation__item {
+    position: relative;
+}
+
+.ws-navigation--topbar > .ws-navigation__list > .ws-navigation__item > .ws-navigation__link,
+.ws-navigation--topbar > .ws-navigation__list > .ws-navigation__item > .ws-navigation__dropdown > .ws-navigation__group-label {
+    min-height: 2.25rem;
+    margin-block: 0.375rem;
+    padding: 0 1rem;
+    white-space: nowrap;
+}
+
+/* Flat items; the current one sits on a highlight block inset within the bar. */
+.ws-navigation.ws-navigation--topbar .ws-navigation__link,
+.ws-navigation.ws-navigation--topbar .ws-navigation__group-label {
+    color: var(--ws-navigation-muted);
+}
+
+.ws-navigation.ws-navigation--topbar .ws-navigation__link:hover,
+.ws-navigation.ws-navigation--topbar .ws-navigation__group-label:hover,
+.ws-navigation.ws-navigation--topbar .ws-navigation__dropdown[open] > .ws-navigation__group-label,
+.ws-navigation.ws-navigation--topbar .ws-navigation__item--active > .ws-navigation__link,
+.ws-navigation.ws-navigation--topbar .ws-navigation__item--active > .ws-navigation__dropdown > .ws-navigation__group-label {
+    color: var(--ws-navigation-text);
+}
+
+.ws-navigation.ws-navigation--topbar .ws-navigation__link--active,
+.ws-navigation.ws-navigation--topbar .ws-navigation__item--active > .ws-navigation__dropdown > .ws-navigation__group-label {
+    background: var(--ws-navigation-active);
+    font-weight: 400;
+}
+
+.ws-navigation--topbar .ws-navigation__dropdown {
+    position: relative;
+    display: flow-root;
+}
+
+.ws-navigation--topbar .ws-navigation__dropdown > .ws-navigation__submenu {
+    position: absolute;
+    z-index: 30;
+    top: 100%;
+    inset-inline-start: 0;
+    min-width: 13rem;
+    padding: 0.75rem 0;
+    border: 1px solid var(--ws-navigation-border);
+    background: var(--ws-navigation-surface);
+    box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 15%);
+}
+
+.ws-navigation--topbar .ws-navigation__submenu .ws-navigation__link,
+.ws-navigation--topbar .ws-navigation__submenu .ws-navigation__group-label {
+    padding: 0.45rem 1rem;
+    white-space: nowrap;
+}
+
+.ws-navigation--topbar .ws-navigation__submenu .ws-navigation__dropdown > .ws-navigation__submenu {
+    position: static;
+    min-width: 0;
+    padding: 0;
+    padding-inline-start: 1rem;
+    border: 0;
+    box-shadow: none;
+}
+
+.ws-navigation__chevron {
+    display: none;
+    flex: none;
+    width: 1em;
+    height: 1em;
+}
+
+.ws-navigation--topbar .ws-navigation__chevron {
+    display: block;
+}
+
+.ws-navigation--topbar .ws-navigation__dropdown[open] > .ws-navigation__group-label > .ws-navigation__chevron {
+    transform: rotate(180deg);
+}
+
+.ws-navigation--sidebar {
+    min-width: 14rem;
+    padding-block: 0.75rem;
+    background: var(--ws-navigation-surface);
+    border-inline-end: 1px solid var(--ws-navigation-divider);
+}
+
+.ws-navigation--sidebar .ws-navigation__section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 1rem 1rem 0.25rem;
+    color: var(--ws-navigation-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ws-navigation--sidebar .ws-navigation__section:first-child > .ws-navigation__section-label {
+    margin-top: 0.25rem;
+}
+
+.ws-navigation--sidebar .ws-navigation__section--active > .ws-navigation__section-label {
+    color: var(--ws-navigation-text);
+}
+
+.ws-navigation--sidebar .ws-navigation__link,
+.ws-navigation--sidebar .ws-navigation__group-label {
+    padding: 0.5rem 1rem;
+    border-inline-start: 3px solid transparent;
+}
+
+.ws-navigation--sidebar .ws-navigation__sublist .ws-navigation__link,
+.ws-navigation--sidebar .ws-navigation__sublist .ws-navigation__group-label {
+    padding-inline-start: 2rem;
+}
+
+.ws-navigation--sidebar .ws-navigation__sublist .ws-navigation__sublist .ws-navigation__link,
+.ws-navigation--sidebar .ws-navigation__sublist .ws-navigation__sublist .ws-navigation__group-label {
+    padding-inline-start: 3rem;
+}
+
+.ws-navigation--sidebar .ws-navigation__link--active,
+.ws-navigation--sidebar .ws-navigation__link[aria-current="page"] {
+    border-inline-start-color: var(--ws-navigation-accent);
+}
+
+@media (max-width: 40rem) {
+    .ws-navigation--topbar {
+        padding-inline: 0.25rem;
+    }
+
+    .ws-navigation--topbar > .ws-navigation__list > .ws-navigation__item > .ws-navigation__link,
+    .ws-navigation--topbar > .ws-navigation__list > .ws-navigation__item > .ws-navigation__dropdown > .ws-navigation__group-label {
+        padding: 0 0.5rem;
+    }
+
+    .ws-navigation--topbar .ws-navigation__dropdown > .ws-navigation__submenu {
+        position: static;
+        min-width: 0;
+        padding-inline-start: 1rem;
+        border: 0;
+        box-shadow: none;
+    }
+}
+
+.ws-tabs {
+    --ws-tabs-surface: var(--ws-panel, #fff);
+    --ws-tabs-text: var(--ws-text, #000);
+    --ws-tabs-muted: var(--ws-muted, #5f5f5f);
+    --ws-tabs-border: var(--ws-border, rgb(0 0 0 / 20%));
+    --ws-tabs-hover: var(--ws-hover, #f2f2f2);
+    --ws-tabs-active: var(--ws-info-fill, #e5eff9);
+    --ws-tabs-accent: var(--ws-focus, #0f6dcc);
+    --ws-tabs-error: var(--ws-error, #c7162b);
+    --ws-tabs-duration: 350ms;
+    --ws-tabs-easing: cubic-bezier(0.3, 1.25, 0.4, 1);
+    background: var(--ws-tabs-surface);
+    color: var(--ws-tabs-text);
+}
+
+.ws-tabs__list {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-bottom: 1px solid var(--ws-tabs-border);
+    scrollbar-width: thin;
+}
+
+.ws-tabs .ws-tabs__tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    color: var(--ws-tabs-muted);
+    font-size: 0.875rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 200ms ease, background-color 200ms ease;
+}
+
+.ws-tabs .ws-tabs__tab:hover {
+    color: var(--ws-tabs-text);
+}
+
+.ws-tabs__tab:hover:not([aria-selected="true"]) {
+    background: var(--ws-tabs-hover);
+}
+
+.ws-tabs .ws-tabs__tab[aria-selected="true"] {
+    color: var(--ws-tabs-text);
+}
+
+/* Until the script places the sliding indicator, the active tab draws its own line. */
+.ws-tabs:not(.ws-tabs--ready) .ws-tabs__tab[aria-selected="true"] {
+    box-shadow: inset 0 -3px var(--ws-tabs-accent);
+}
+
+.ws-tabs__tab:focus-visible,
+.ws-tabs__panel:focus-visible,
+.ws-tabs__retry:focus-visible {
+    outline: 3px solid var(--ws-tabs-accent);
+    outline-offset: -3px;
+}
+
+.ws-tabs__icon svg {
+    display: block;
+    width: 1.15em;
+    height: 1.15em;
+}
+
+.ws-tabs__indicator {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 0;
+    border-bottom: 3px solid var(--ws-tabs-accent);
+    background: var(--ws-tabs-active);
+    pointer-events: none;
+    transition: transform var(--ws-tabs-duration) var(--ws-tabs-easing), width var(--ws-tabs-duration) var(--ws-tabs-easing);
+}
+
+.ws-tabs__body {
+    min-height: 8rem;
+    overflow-wrap: anywhere;
+}
+
+.ws-tabs__panel {
+    padding: 1rem;
+}
+
+.ws-tabs__content {
+    animation: ws-tabs-enter 250ms ease both;
+}
+
+@keyframes ws-tabs-enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.375rem);
+    }
+}
+
+.ws-tabs__loading > span,
+.ws-tabs__error {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+}
+
+.ws-tabs__error {
+    color: var(--ws-tabs-error);
+}
+
+.ws-tabs__spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--ws-tabs-border);
+    border-top-color: var(--ws-tabs-accent);
+    border-radius: 50%;
+    animation: ws-tabs-spin 700ms linear infinite;
+}
+
+@keyframes ws-tabs-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-tabs__indicator,
+    .ws-tabs__tab {
+        transition: none;
+    }
+
+    .ws-tabs__content {
+        animation: none;
+    }
+
+    .ws-tabs__spinner {
+        animation-duration: 2s;
+    }
+}
+
+.ws-autocomplete__clear .lucide,
+.ws-datatable__clear .lucide,
+.ws-datatable__toast button .lucide {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    margin: auto;
+}
+
+.ws-datatable__sort-icon .lucide {
+    display: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+}
+
+.ws-datatable__table th:not([aria-sort="ascending"], [aria-sort="descending"]) .lucide-arrow-up-down,
+.ws-datatable__table th[aria-sort="ascending"] .lucide-arrow-up,
+.ws-datatable__table th[aria-sort="descending"] .lucide-arrow-down {
+    display: inline-block;
 }

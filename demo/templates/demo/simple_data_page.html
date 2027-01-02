@@ -1,0 +1,15 @@
+{% extends "demo/base.html" %}
+
+{% block title %}Simple data page{% endblock %}
+{% block body_class %} ws-demo-fill{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <h1>Countries</h1>
+</div>
+
+<section class="ws-demo-card ws-demo-datatable" aria-label="Countries and territories"{% if pages_export %} x-data="wsPagesDemo"{% endif %}>
+    <noscript><p>Enable JavaScript to load and browse the datatable.</p></noscript>
+    {{ form.country }}
+</section>
+{% endblock %}

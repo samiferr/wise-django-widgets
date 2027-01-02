@@ -1,0 +1,11 @@
+{% with label=navigation_label|default:"Site navigation" %}
+<nav class="ws-navigation ws-navigation--sidebar" aria-label="{{ label }}">
+    <ul class="ws-navigation__list">
+        {% if items %}
+            {% include "wise_django_widgets/widgets/_ws-navigation-sidebar-root.html" with items=items only %}
+        {% elif navigation %}
+            {% include "wise_django_widgets/widgets/_ws-navigation-sidebar-root.html" with items=navigation only %}
+        {% endif %}
+    </ul>
+</nav>
+{% endwith %}

@@ -23,7 +23,7 @@
             {% elif form.country.errors %}
                 <div class="ws-demo-errors">{{ form.country.errors }}</div>
             {% endif %}
-            <button type="submit" class="ws-demo-submit"{% if pages_export %} x-cloak{% endif %}>Submit value <span aria-hidden="true">→</span></button>
+            <button type="submit" class="ws-demo-submit"{% if pages_export %} x-cloak{% endif %}>Submit value {% include "demo/icons/arrow-right.html" %}</button>
         </form>
         {% if pages_export %}
             <p class="ws-demo-submitted ws-demo-submitted--idle" x-show="!submittedValue">The submitted value will appear here.</p>
@@ -56,10 +56,10 @@
         <p>Country data from <a href="https://www.geonames.org/export/">GeoNames</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Flags from <a href="https://flagpedia.net/download/images">Flagpedia</a>.</p>
     </div>
     {% if pages_export %}
-        <a href="{{ sample_url }}"><code>countries.json</code> <span aria-hidden="true">↗</span></a>
+        <a href="{{ sample_url }}"><code>countries.json</code> {% include "demo/icons/arrow-up-right.html" %}</a>
     {% else %}
-        <a href="{% url 'country-suggestions' %}?search=Europe&amp;page_size=8&amp;format=json"><code>GET /api/countries/</code> <span aria-hidden="true">↗</span></a>
+        <a href="{% url 'country-suggestions' %}?search=Europe&amp;page_size=8&amp;format=json"><code>GET /api/countries/</code> {% include "demo/icons/arrow-up-right.html" %}</a>
     {% endif %}
 </section>
-<div class="ws-demo-next"><a href="{% url 'autocomplete-usage' %}">Use this in your Django app <span aria-hidden="true">→</span></a></div>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-usage' %}">Use this in your Django app {% include "demo/icons/arrow-right.html" %}</a></div>
 {% endblock %}

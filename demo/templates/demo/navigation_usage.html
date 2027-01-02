@@ -1,0 +1,118 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How to use the navigation widget{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>Navigation</code></p>
+    <h1>Use the navigation widget</h1>
+    <p class="ws-demo-lead">Define the menu once as a tree of links and groups, resolve it per request, and render it with the bundled topbar or sidebar template.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Create the shared tree</h2>
+        <p>Install <code>wise_django_widgets</code> as shown in the <a href="{% url 'autocomplete-usage' %}">widget setup guide</a>. Put the navigation tree in its own module so every view and app can import the same instance.</p>
+        <pre><code># project/navigation.py
+from django.utils.safestring import mark_safe
+from wise_django_widgets.navigation import Navigation, NavigationGroup, NavigationLink
+
+HOUSE_ICON = mark_safe('&lt;svg class="lucide lucide-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"&gt;&lt;path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/&gt;&lt;path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/&gt;&lt;/svg&gt;')  # from lucide.dev
+
+navigation = Navigation([
+    NavigationLink("Overview", "/", icon=HOUSE_ICON),
+    NavigationGroup("Projects", [
+        NavigationLink("Current project", "/projects/current/"),
+        NavigationLink("Archived", "/projects/archived/", permissions="projects.view_archived"),
+    ]),
+])</code></pre>
+        <p>A <code>NavigationLink</code> points to a URL. Pass a URL directly, or use <code>url_name</code> with optional <code>args</code> and <code>kwargs</code> to reverse a Django route when the tree resolves:</p>
+        <pre><code>NavigationLink("Sales report", url_name="report-sales", kwargs={"year": 2027})</code></pre>
+        <p>A <code>NavigationGroup</code> holds child links and nested groups. Groups are the containers behind dropdowns, sidebar sections, and nested menus.</p>
+    </section>
+
+    <section>
+        <h2>Register nodes statically or dynamically</h2>
+        <p>Pass initial nodes to <code>Navigation()</code>, or register them later. <code>add</code> and <code>register</code> are equivalent; <code>link</code> and <code>group</code> create and register a node in one call.</p>
+        <pre><code># project/apps.py
+from django.apps import AppConfig
+
+
+class ProjectsConfig(AppConfig):
+    def ready(self):
+        from project.navigation import navigation
+
+        navigation.link("Help", "/help/")
+        reports = navigation.group("Reports")
+        reports.link("Sales", url_name="report-sales")
+        reports.link("Stock", "/reports/stock/")</code></pre>
+        <p>Groups expose the same <code>add</code>, <code>register</code>, <code>link</code>, <code>group</code>, and <code>remove</code> methods. <code>navigation.remove(node)</code> and <code>navigation.clear()</code> are useful for tests and plugin cleanup. Because the tree is shared, register project-wide entries at startup instead of storing request-specific state on it.</p>
+    </section>
+
+    <section>
+        <h2>Resolve it in a view</h2>
+        <p>Add <code>NavigationMixin</code> to a view or to a base view. It resolves the tree with the current request and puts a tuple of ready items in the template context as <code>navigation</code>.</p>
+        <pre><code>from django.views.generic import TemplateView
+from wise_django_widgets.navigation import NavigationMixin
+from project.navigation import navigation
+
+
+class DashboardView(NavigationMixin, TemplateView):
+    template_name = "dashboard.html"
+    navigation = navigation</code></pre>
+        <p>Override <code>get_navigation()</code> to choose the tree per view or request, or set <code>navigation_context_name = "menu"</code> to use a different context variable. Existing keys passed to <code>get_context_data()</code> are kept.</p>
+        <p>Each resolved item is a <code>NavigationItem</code> with <code>label</code>, <code>url</code>, <code>icon</code>, <code>active</code>, <code>css_class</code>, <code>metadata</code>, <code>is_group</code>, <code>is_link</code>, <code>has_children</code>, and <code>children</code>. Groups have an empty <code>url</code> and a tuple of child items in <code>children</code>.</p>
+    </section>
+
+    <section>
+        <h2>Render a default template</h2>
+        {% verbatim %}<pre><code>&lt;link rel="stylesheet" href="{% static 'wise_django_widgets/css/ws-base.min.css' %}"&gt;
+
+{% include "wise_django_widgets/widgets/ws-navigation-topbar.html" with items=navigation navigation_label="Main" %}
+{% include "wise_django_widgets/widgets/ws-navigation-sidebar.html" with items=menu navigation_label="Settings" %}</code></pre>{% endverbatim %}
+        <p>The widget ships with two templates under <code>wise_django_widgets/widgets/</code>. <code>ws-navigation-topbar.html</code> renders a horizontal bar where groups open with native <code>&lt;details&gt;</code> dropdowns. <code>ws-navigation-sidebar.html</code> renders top-level groups as labelled sections and nested groups as indented sublists. Both templates take <code>items</code> and an optional <code>navigation_label</code> for the <code>aria-label</code>; it defaults to <code>Site navigation</code>. When <code>items</code> is omitted, the template uses the <code>navigation</code> context variable injected by the mixin.</p>
+        <p>If your page already renders a widget form, <code>{% verbatim %}{{ form.media.css }}{% endverbatim %}</code> supplies <code>ws-base.min.css</code>. Otherwise link the stylesheet in the page head. To change the markup, copy a template to <code>templates/wise_django_widgets/widgets/</code> in your project, or write your own template from the resolved items.</p>
+    </section>
+
+    <section>
+        <h2>Control visibility and active state</h2>
+        <p>Links and groups accept these optional settings. They are evaluated each time the tree resolves, so they follow the current request.</p>
+        <table>
+            <thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead>
+            <tbody>
+                <tr><td><code>permissions</code></td><td>A permission string, an iterable of strings, or a callable taking <code>request</code>. Uses the user's <code>has_perms</code> or <code>has_perm</code>. The node is hidden when there is no user or a permission is missing.</td></tr>
+                <tr><td><code>visible</code></td><td>A boolean or a callable taking <code>request</code>. <code>False</code> hides the node. Empty groups are hidden automatically.</td></tr>
+                <tr><td><code>active</code></td><td>A boolean or a callable taking <code>request</code>. When omitted, a link is active if its path matches <code>request.path</code>, ignoring the query string and a trailing slash. A group becomes active when any child is active.</td></tr>
+                <tr><td><code>icon</code></td><td>Optional text for the icon span. Default templates mark it <code>aria-hidden="true"</code>. For an SVG icon, pass trusted markup wrapped in <code>mark_safe</code>.</td></tr>
+                <tr><td><code>css_class</code></td><td>Extra class on the link, or on the group's list item.</td></tr>
+                <tr><td><code>metadata</code></td><td>A dictionary copied onto the resolved item for custom templates.</td></tr>
+            </tbody>
+        </table>
+        <pre><code>NavigationLink(
+    "Sales",
+    url_name="report-sales",
+    permissions="reports.view_sales",
+    active=lambda request: request.path.startswith("/reports/sales/"),
+    metadata={"badge": "new"},
+)</code></pre>
+        <p>Active links receive <code>aria-current="page"</code> and the <code>ws-navigation__link--active</code> class. In a group, child visibility is resolved first and the group is omitted when no visible children remain.</p>
+    </section>
+
+    <section>
+        <h2>Navigation API</h2>
+        <table>
+            <thead><tr><th scope="col">Call</th><th scope="col">Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>Navigation(nodes=None)</code></td><td>Create a tree from an optional node or iterable of nodes.</td></tr>
+                <tr><td><code>navigation.add(...)</code>, <code>register(...)</code></td><td>Append one or more nodes.</td></tr>
+                <tr><td><code>navigation.link(label, url=None, ...)</code></td><td>Create a <code>NavigationLink</code> and register it.</td></tr>
+                <tr><td><code>navigation.group(label, children=None, ...)</code></td><td>Create a <code>NavigationGroup</code> and register it.</td></tr>
+                <tr><td><code>navigation.remove(node)</code>, <code>clear()</code></td><td>Remove a node or empty the tree.</td></tr>
+                <tr><td><code>navigation.resolve(request=None)</code></td><td>Return a tuple of <code>NavigationItem</code> values for the request.</td></tr>
+                <tr><td><code>NavigationMixin</code></td><td>Adds <code>get_navigation()</code>, <code>get_navigation_context()</code>, and the <code>navigation_context_name</code> context key to a view.</td></tr>
+            </tbody>
+        </table>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'navigation-implementation' %}">See how the navigation widget works {% include "demo/icons/arrow-right.html" %}</a></div>
+{% endblock %}
