@@ -50,7 +50,8 @@
 
     {% if widget.filters %}
         <dialog class="ws-datatable__filters" x-ref="filters" :id="$id('ws-datatable-filters')"
-                :aria-labelledby="$id('ws-datatable-filter-title')" @click.self="$el.close()">
+                :aria-labelledby="$id('ws-datatable-filter-title')" @keydown.escape.stop="$el.close()"
+                @click.outside="$event.target.closest('.ws-datatable__filter-button') || $el.close()">
             <div class="ws-datatable__filter-body">
                 <div class="ws-datatable__filter-header">
                     <h2 :id="$id('ws-datatable-filter-title')">{{ widget.filter_dialog_title }}</h2>

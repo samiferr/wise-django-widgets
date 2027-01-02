@@ -279,7 +279,7 @@ document.addEventListener('alpine:init', () => {
                     field.value = values[0] ?? '';
                 }
             }
-            this.$refs.filters.showModal();
+            this.$refs.filters.show();
         },
 
         applyFilters() {
