@@ -1289,3 +1289,67 @@
 .ws-datatable__table th[aria-sort="descending"] .lucide-arrow-down {
     display: inline-block;
 }
+
+/* Each sidebar sets its own width, so a table inside one does not take the width of the outer one. */
+.ws-datatable__sidebar {
+    --ws-sidebar-width: 48rem;
+    width: min(var(--ws-sidebar-width), 100%);
+}
+
+/* Fixed, so that it stays on the sidebar's left edge while the content scrolls. */
+.ws-datatable__resize {
+    position: fixed;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    right: calc(min(var(--ws-sidebar-width), 100%) - 0.5rem);
+    width: 0.5rem;
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+.ws-datatable__resize:hover,
+.ws-datatable__resize:active,
+.ws-datatable__resize:focus-visible {
+    background: var(--ws-focus, #0f6dcc);
+    outline: none;
+}
+
+@media (max-width: 30rem) {
+    .ws-datatable__resize {
+        display: none;
+    }
+}
+
+.ws-breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ws-muted, #5f5f5f);
+    font-size: 0.875rem;
+}
+
+.ws-breadcrumbs li + li::before {
+    content: "/" / "";
+    padding-inline: 0.5rem;
+}
+
+.ws-breadcrumbs a {
+    color: inherit;
+}
+
+.ws-breadcrumbs [aria-current="page"] {
+    color: var(--ws-text, #000);
+}
+
+/* Like a page: the sidebar is the canvas, and its content sits on a panel. */
+.ws-datatable__sidebar {
+    background: var(--ws-page, #f7f7f7);
+}
+
+.ws-datatable__sidebar .ws-datatable__sidebar-content:not(:empty) {
+    padding: 1rem;
+    background: var(--ws-panel, #fff);
+}

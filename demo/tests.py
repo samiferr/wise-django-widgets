@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,13 +10,13 @@ from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 from django.views.generic.base import ContextMixin
 
-from wise_django_widgets.navigation import Navigation, NavigationGroup, NavigationLink, NavigationMixin
+from wise_django_widgets.navigation import Navigation, breadcrumbs, NavigationGroup, NavigationLink, NavigationMixin
 from wise_django_widgets.tabs import Tab, Tabs
 from wise_django_widgets.widgets import WSAutocompleteInput, WSAutocompleteSelect, WSAutocompleteTableSelect, WSDatatable
 
 from .export_pages import export_pages
 from .forms import CountrySelectForm
-from .models import Country
+from .models import Country, Invoice, InvoiceLine
 
 
 class WidgetTests(SimpleTestCase):
@@ -222,6 +223,22 @@ class NavigationTests(SimpleTestCase):
             Navigation().add("not a node")
         with self.assertRaises(TypeError):
             NavigationGroup("Group", ["not a node"])
+
+    def test_breadcrumbs_follow_the_active_link_or_a_given_url(self):
+        tree = Navigation([
+            NavigationLink("Home", "/"),
+            NavigationGroup("Reports", [NavigationGroup("Money", [NavigationLink("Sales", "/sales/")])]),
+        ])
+        items = tree.resolve(self.request_for("/sales/"))
+        self.assertEqual(
+            [(crumb.label, crumb.url, crumb.current) for crumb in breadcrumbs(items)],
+            [("Reports", "", False), ("Money", "", False), ("Sales", "/sales/", True)],
+        )
+        items = tree.resolve(self.request_for("/sales/7/"))
+        self.assertEqual(breadcrumbs(items), ())
+        trail = breadcrumbs(items, "Order 7", url="/sales/")
+        self.assertEqual([crumb.label for crumb in trail], ["Reports", "Money", "Sales", "Order 7"])
+        self.assertEqual([crumb.current for crumb in trail], [False, False, False, True])
 
     def test_register_nodes_dynamically_and_snapshot_resolution(self):
         tree = Navigation()
@@ -434,6 +451,47 @@ class DemoTests(TestCase):
         ):
             self.assertContains(response, hook)
 
+    def test_parent_child_page_loads_both_tables_and_the_tabs_once(self):
+        response = self.client.get(reverse("parent-child-data-page"))
+        self.assertContains(response, "<h1>Invoices</h1>", html=True)
+        self.assertContains(response, 'data-details-url="/patterns/parent-child-data-page/{id}/sidebar/"')
+        for script in ("ws-datatable.js", "ws-tabs.js", "alpine.min.js"):
+            self.assertContains(response, script, count=1)
+        invoice = Invoice.objects.first()
+        record = self.client.get(reverse("invoice-sidebar", args=[invoice.pk]))
+        self.assertContains(record, reverse("invoice-tab-lines", args=[invoice.pk]))
+        lines = self.client.get(reverse("invoice-tab-lines", args=[invoice.pk]))
+        self.assertContains(lines, f'data-api-url="{reverse("invoice-line-rows", args=[invoice.pk])}"')
+        self.assertContains(lines, f"/{invoice.pk}/lines/{{id}}/edit/")
+        self.assertNotContains(lines, "<html")
+
+    def test_invoice_page_breadcrumbs_lead_back_to_the_list(self):
+        invoice = Invoice.objects.first()
+        response = self.client.get(reverse("invoice-details", args=[invoice.pk]))
+        self.assertContains(response, f'<a href="{reverse("parent-child-data-page")}">Parent-child data page</a>')
+        self.assertContains(response, f'<span aria-current="page">{invoice.number}</span>')
+
+    def test_invoice_lines_stay_within_their_invoice(self):
+        first, second = Invoice.objects.order_by("id")[:2]
+        rows = self.client.get(reverse("invoice-line-rows", args=[first.pk])).json()["results"]
+        self.assertEqual({row["id"] for row in rows}, set(first.lines.values_list("id", flat=True)))
+        foreign = second.lines.first()
+        for route in ("invoice-line-edit", "invoice-line-delete"):
+            url = reverse(route, args=[first.pk, foreign.pk])
+            self.assertEqual(self.client.get(url).status_code, 404)
+            self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertTrue(InvoiceLine.objects.filter(pk=foreign.pk).exists())
+
+        response = self.client.post(reverse("invoice-line-create", args=[first.pk]), {
+            "description": "Extra", "quantity": 2, "unit_price": "10.50", "invoice": second.pk,
+        })
+        self.assertEqual(response.status_code, 204)
+        line = InvoiceLine.objects.get(pk=response["X-Record-Id"])
+        self.assertEqual(line.invoice, first)
+        row = self.client.get(reverse("invoice-rows"), {"search": first.number}).json()["results"][0]
+        self.assertEqual(Decimal(row["total"]), sum(item.quantity * item.unit_price for item in first.lines.all()))
+        self.assertEqual(row["line_count"], first.lines.count())
+
     def test_datatable_id_column_leaves_the_flag_with_the_name(self):
         widget = WSDatatable(api_url="/records/", columns=[{"key": "id", "format": "id"}, "name"])
         self.assertEqual(widget.get_context("table", None, {})["widget"]["flag_column"], "name")
@@ -487,6 +545,7 @@ class DemoTests(TestCase):
         for action, path in (("details", "sidebar"), ("edit", "edit/sidebar"), ("delete", "delete/sidebar")):
             self.assertContains(demo, f'data-{action}-url="/datatable/countries/{{id}}/{path}/"')
         self.assertContains(demo, 'class="ws-datatable__sidebar"')
+        self.assertContains(demo, 'class="ws-datatable__resize"')
 
     def test_datatable_sidebar_is_optional(self):
         html = WSDatatable(api_url="/records/", detail_url="/records/0/").render("table", None)
@@ -606,6 +665,13 @@ class DemoTests(TestCase):
             simple = (output / "patterns" / "simple-data-page" / "index.html").read_text(encoding="utf-8")
             self.assertIn('x-data="wsDatatable(loadSampleSuggestions)"', simple)
             self.assertNotIn('data-url="/wise-django-widgets/datatable/countries/{id}/edit/"', simple)
+            invoice = Invoice.objects.first()
+            invoices = output / "patterns" / "parent-child-data-page"
+            self.assertIn('data-api-url="/wise-django-widgets/api/invoices.json"',
+                          (invoices / "index.html").read_text(encoding="utf-8"))
+            lines_tab = (invoices / str(invoice.pk) / "lines-tab" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('x-data="wsDatatable(loadSampleSuggestions)"', lines_tab)
+            self.assertTrue((output / "api" / "invoices" / str(invoice.pk) / "lines.json").is_file())
             self.assertIn('class="ws-navigation ws-navigation--topbar"', navigation)
             self.assertIn('class="ws-navigation ws-navigation--sidebar"', navigation)
             self.assertIn('href="/wise-django-widgets/navigation/" aria-current="page"', navigation)

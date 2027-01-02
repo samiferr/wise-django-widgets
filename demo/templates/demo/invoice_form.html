@@ -1,0 +1,20 @@
+<div class="ws-demo-record ws-demo-record-panel">
+    <form method="post">
+        {% if not pages_export %}{% csrf_token %}{% endif %}
+        {{ form.non_field_errors }}
+        <div class="ws-demo-fields ws-demo-fields--stacked">
+            {% for field in form %}
+                <div class="ws-demo-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="ws-demo-record-actions ws-demo-panel-actions">
+            <button type="button" class="ws-datatable__button" data-sidebar-action="close">Cancel</button>
+            <button type="submit" class="ws-demo-submit"{% if pages_export %} disabled{% endif %}>Save</button>
+        </div>
+    </form>
+    {% if pages_export %}<p>This static preview cannot save changes. Run the demo locally to try it.</p>{% endif %}
+</div>

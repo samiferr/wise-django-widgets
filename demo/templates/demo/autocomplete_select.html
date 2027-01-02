@@ -5,9 +5,10 @@
 {% block content %}
 {% block select_intro %}
 <div class="ws-demo-intro">
-    <p class="ws-demo-kicker"><code>WSAutocompleteSelect</code></p>
+    {% include "wise_django_widgets/widgets/ws-breadcrumbs.html" %}
     <h1>Autocomplete select</h1>
     <p class="ws-demo-lead">Search for a country or territory and select one result. The form submits its ID so Django can validate the choice.</p>
+    <p class="ws-demo-kicker"><code>WSAutocompleteSelect</code></p>
 </div>
 {% endblock %}
 

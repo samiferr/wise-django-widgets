@@ -86,7 +86,7 @@
 
     {% if widget.create_dialog_url %}
         <dialog class="ws-datatable__dialog" x-ref="createDialog" :aria-labelledby="$id('ws-datatable-create-title')"
-                @click.self="$el.close()" @close="resetSidebar()"
+                @pointerdown="pressBackdrop($event)" @click="clickBackdrop($event)" @close="resetSidebar()"
                 data-create-url="{{ widget.create_dialog_url }}" data-create-title="{{ widget.create_title }}" data-create-page="{{ widget.create_url }}">
             {% include "wise_django_widgets/widgets/ws-datatable-panel.html" with title_id="ws-datatable-create-title" content_ref="createContent" close_expression="$refs.createDialog.close()" %}
         </dialog>
@@ -94,11 +94,13 @@
 
     {% if widget.has_sidebar %}
         <dialog class="ws-datatable__sidebar" x-ref="sidebar" :aria-labelledby="$id('ws-datatable-sidebar-title')"
-                @click.self="$el.close()" @close="resetSidebar()"
+                @pointerdown="pressBackdrop($event)" @click="clickBackdrop($event)" @close="resetSidebar()"
                 {% if widget.detail_sidebar_url %}data-details-url="{{ widget.detail_sidebar_url }}" data-details-title="{{ widget.detail_title }}" data-details-page="{{ widget.detail_url }}"{% endif %}
                 {% if widget.edit_sidebar_url %}data-edit-url="{{ widget.edit_sidebar_url }}" data-edit-title="{{ widget.edit_title }}" data-edit-page="{{ widget.edit_url }}"{% endif %}
                 {% if widget.delete_sidebar_url %}data-delete-url="{{ widget.delete_sidebar_url }}" data-delete-title="{{ widget.delete_title }}" data-delete-page="{{ widget.delete_url }}"{% endif %}>
             {% include "wise_django_widgets/widgets/ws-datatable-panel.html" with title_id="ws-datatable-sidebar-title" content_ref="sidebarContent" close_expression="$refs.sidebar.close()" %}
+            <div class="ws-datatable__resize" role="separator" aria-orientation="vertical" aria-label="Resize panel" tabindex="0"
+                 @pointerdown="startResize($event)" @pointermove="resize($event)" @keydown="resizeByKey($event)"></div>
         </dialog>
     {% endif %}
 
