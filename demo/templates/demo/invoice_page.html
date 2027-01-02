@@ -1,0 +1,20 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}{{ invoice.number }}{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    {% include "wise_django_widgets/widgets/ws-breadcrumbs.html" %}
+    <h1>{{ invoice.number }}</h1>
+</div>
+<section class="ws-demo-card" aria-label="Invoice"{% if pages_export %} x-data="wsPagesDemo"{% endif %}>
+    {{ tabs }}
+</section>
+<div class="ws-demo-next"><a href="{% url 'parent-child-data-page' %}">Back to the invoices</a></div>
+{% endblock %}
+
+{% block scripts %}
+    {% if pages_export %}<script src="{% static 'demo/pages.js' %}"></script>{% endif %}
+    {{ media.js }}
+{% endblock %}

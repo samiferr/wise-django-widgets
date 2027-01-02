@@ -12,18 +12,24 @@ document.addEventListener('alpine:init', () => {
             const search = url.searchParams.get('search') || '';
             const terms = search.toLowerCase().split(/[\s,]+/).filter(Boolean);
             const regions = url.searchParams.getAll('region');
+            const statuses = url.searchParams.getAll('status');
             const codeFilter = (url.searchParams.get('code') || '').trim().toLowerCase();
-            const matches = results.filter(({ label, code, region }) => {
-                const values = [label.toLowerCase(), code.toLowerCase(), region.toLowerCase()];
-                return (!regions.length || regions.includes(region)) && values[1].includes(codeFilter)
+            const matches = results.filter(row => {
+                // Countries are searched by name, code and region; other rows by all their values.
+                const searched = row.label ? [row.label, row.code, row.region] : Object.values(row);
+                const values = searched.map(value => String(value).toLowerCase());
+                return (!regions.length || regions.includes(row.region))
+                    && (!statuses.length || statuses.includes(row.status))
+                    && (!codeFilter || row.code.toLowerCase().includes(codeFilter))
                     && terms.every(term => values.some(value => value.includes(term)));
             });
             const ordering = url.searchParams.get('ordering') || '';
             const key = ordering.replace(/^-/, '');
             const direction = ordering.startsWith('-') ? -1 : 1;
             if (key === 'id') matches.sort((left, right) => direction * (left.id - right.id));
-            if (['name', 'code', 'region'].includes(key)) {
-                matches.sort((left, right) => direction * left[key].localeCompare(right[key], 'en') || left.id - right.id);
+            if (key && key !== 'id') {
+                matches.sort((left, right) => direction * String(left[key]).localeCompare(String(right[key]), 'en', { numeric: true })
+                    || left.id - right.id);
             }
             const page = Number(url.searchParams.get('page')) || 1;
             const pageSize = Number(url.searchParams.get('page_size')) || 20;

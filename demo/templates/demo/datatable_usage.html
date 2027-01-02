@@ -4,9 +4,10 @@
 
 {% block content %}
 <div class="ws-demo-intro">
-    <p class="ws-demo-kicker"><code>WSDatatable</code></p>
+    {% include "wise_django_widgets/widgets/ws-breadcrumbs.html" %}
     <h1>Use the datatable</h1>
     <p class="ws-demo-lead">Render a paginated DRF list as a searchable, sortable table, and show, edit, or delete records in a sidebar.</p>
+    <p class="ws-demo-kicker"><code>WSDatatable</code></p>
 </div>
 
 <article class="ws-demo-guide">

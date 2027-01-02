@@ -4,9 +4,10 @@
 
 {% block content %}
 <div class="ws-demo-intro">
-    <p class="ws-demo-kicker"><code>WSAutocompleteInput</code></p>
+    {% include "wise_django_widgets/widgets/ws-breadcrumbs.html" %}
     <h1>How to use it</h1>
     <p class="ws-demo-lead">Connect a Django <code>CharField</code> to a paginated suggestions endpoint.</p>
+    <p class="ws-demo-kicker"><code>WSAutocompleteInput</code></p>
 </div>
 
 <article class="ws-demo-guide">

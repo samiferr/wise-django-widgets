@@ -10,9 +10,9 @@ Extra widgets for Django forms, built with Django, Django REST Framework, Alpine
 
 `WSAutocompleteTableSelect` ports `OrcaTableDropdownInput`. It displays configurable columns in a table and submits the selected row’s ID.
 
-`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links. Set `detail_sidebar_url`, `edit_sidebar_url`, or `delete_sidebar_url` to a view that renders an HTML fragment with a Django template, and that row action opens in a wide sidebar on the right. A sidebar form saves in place: answer `204` to close the sidebar and reload the table in place, with focus on the edited row (or the next row after a delete) and a success message. Set `create_dialog_url` to add a toolbar button that opens a create form the same way, in a centred dialog.
+`WSDatatable` ports `OrcaDatatable`. It displays paginated API rows with remote search, sortable columns, a filter drawer, and optional record links. Set `detail_sidebar_url`, `edit_sidebar_url`, or `delete_sidebar_url` to a view that renders an HTML fragment with a Django template, and that row action opens in a wide sidebar on the right. Drag the sidebar's left edge to resize it, or focus the edge and use the arrow keys. A sidebar form saves in place: answer `204` to close the sidebar and reload the table in place, with focus on the edited row (or the next row after a delete) and a success message. Set `create_dialog_url` to add a toolbar button that opens a create form the same way, in a centred dialog.
 
-`wise_django_widgets.navigation` keeps a menu tree separate from its presentation. Build one shared `Navigation` from `NavigationLink` and `NavigationGroup` nodes, add `NavigationMixin` to views to resolve the tree per request, and render the bundled topbar or sidebar templates. Links and groups support icons, permissions, visibility, and active-state callbacks.
+`wise_django_widgets.navigation` keeps a menu tree separate from its presentation. Build one shared `Navigation` from `NavigationLink` and `NavigationGroup` nodes, add `NavigationMixin` to views to resolve the tree per request, and render the bundled topbar or sidebar templates. Links and groups support icons, permissions, visibility, and active-state callbacks. `NavigationMixin` also adds `breadcrumbs`, the trail to the active link, which `wise_django_widgets/widgets/ws-breadcrumbs.html` renders. For a page below a menu entry, override `get_breadcrumbs`: `return breadcrumbs(items, invoice.number, url=reverse("invoice-list"))`.
 
 `wise_django_widgets.tabs` renders tab links with a panel that loads each tab's HTML from a Django view. Build `Tabs([Tab("Overview", url_name="project-overview"), ...])` in a view, then render `{{ tabs }}` in the template and `{{ tabs.media.css }}` and `{{ tabs.media.js }}` with the page assets. A tab loads when first opened and keeps its content; pass `cache=False` to fetch on every visit. The active indicator slides between tabs, and motion is turned off when the visitor asks for reduced motion.
 
@@ -41,6 +41,7 @@ python manage.py runserver
 - [Datatable usage guide](http://127.0.0.1:8000/datatable/docs/usage/)
 - [Datatable implementation walkthrough](http://127.0.0.1:8000/datatable/docs/implementation/)
 - [Simple data page pattern](http://127.0.0.1:8000/patterns/simple-data-page/)
+- [Parent-child data page pattern](http://127.0.0.1:8000/patterns/parent-child-data-page/) (invoices and their lines, in [`demo/invoices.py`](demo/invoices.py))
 - [Navigation demo](http://127.0.0.1:8000/navigation/)
 - [Navigation usage guide](http://127.0.0.1:8000/navigation/docs/usage/)
 - [Navigation implementation walkthrough](http://127.0.0.1:8000/navigation/docs/implementation/)

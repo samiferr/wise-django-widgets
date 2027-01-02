@@ -29,6 +29,7 @@ document.addEventListener('alpine:init', () => {
         sidebarRequest: null,
         sidebarVersion: 0,
         sidebarKind: '',
+        backdropPressed: false,
         appending: false,
         pendingReload: null,
         reloadFailed: false,
@@ -355,7 +356,8 @@ document.addEventListener('alpine:init', () => {
         onSidebarClick(event) {
             // Elements in a fragment can close the sidebar or switch it to another action.
             const control = event.target.closest('[data-sidebar-action]');
-            if (!control) return;
+            // A table inside this sidebar handles the controls of its own panels.
+            if (!control || control.closest('.ws-datatable__sidebar-content') !== event.currentTarget) return;
             const action = control.dataset.sidebarAction;
             if (action === 'close') {
                 event.preventDefault();
@@ -363,6 +365,56 @@ document.addEventListener('alpine:init', () => {
             } else {
                 this.openSidebar(event, action, this.sidebarId);
             }
+        },
+
+        // A table inside the sidebar changed its rows, so the open record's row may be out of date.
+        onNestedSave() {
+            this.pendingReload = this.reloadTarget('edit', String(this.sidebarId));
+            this.reload();
+        },
+
+        // The empty space inside a dialog has the dialog as its target too, so only the position
+        // tells it apart from the backdrop.
+        onBackdrop({ target, currentTarget, clientX, clientY }) {
+            if (target !== currentTarget) return false;
+            const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+            return clientX < left || clientX > right || clientY < top || clientY > bottom;
+        },
+
+        pressBackdrop(event) {
+            this.backdropPressed = this.onBackdrop(event);
+        },
+
+        // A drag that starts or ends inside, such as selecting text, does not close the dialog.
+        clickBackdrop(event) {
+            if (this.backdropPressed && this.onBackdrop(event)) event.currentTarget.close();
+        },
+
+        // The sidebar is resized by dragging its left edge, or with the arrow keys on that edge.
+        startResize(event) {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+        },
+
+        resize(event) {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+            this.setSidebarWidth(event.currentTarget.parentElement, document.documentElement.clientWidth - event.clientX);
+        },
+
+        resizeByKey(event) {
+            const dialog = event.currentTarget.parentElement;
+            const width = dialog.getBoundingClientRect().width;
+            const next = { ArrowLeft: width + 32, ArrowRight: width - 32, Home: 0, End: Infinity }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            this.setSidebarWidth(dialog, next);
+        },
+
+        // The width stays on the dialog, so it is kept for the next record until the page is left.
+        setSidebarWidth(dialog, width) {
+            const clamped = Math.min(Math.max(width, 320), document.documentElement.clientWidth);
+            dialog.style.setProperty('--ws-sidebar-width', `${clamped}px`);
         },
 
         async readFragment(response) {
@@ -442,6 +494,8 @@ document.addEventListener('alpine:init', () => {
                     const { savedMessage, deletedMessage, createdMessage } = this.$root.dataset;
                     this.successMessage = { create: createdMessage, delete: deletedMessage }[kind] ?? savedMessage;
                     this.reload();
+                    // Lets a table that holds this one in its sidebar refresh its own rows.
+                    this.$root.dispatchEvent(new CustomEvent('ws-datatable:saved', { bubbles: true }));
                     return;
                 }
                 if (!response.ok && response.status !== 422) throw new Error('Could not save');

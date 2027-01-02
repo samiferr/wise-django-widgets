@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
 from django.urls import reverse
@@ -48,6 +48,47 @@ class NavigationItem:
     @property
     def has_children(self):
         return bool(self.children)
+
+
+@dataclass(frozen=True)
+class Breadcrumb:
+    """One step of the trail to a page. A step without a URL, such as a group, is plain text."""
+
+    label: str
+    url: str = ""
+    current: bool = False
+
+
+def _trail(items, matches):
+    for item in items:
+        # A view may put its own objects in the context. They are not part of any trail.
+        if not isinstance(item, NavigationItem):
+            continue
+        if item.is_group:
+            rest = _trail(item.children, matches)
+            if rest:
+                return (item, *rest)
+        elif matches(item):
+            return (item,)
+    return ()
+
+
+def breadcrumbs(items, *extra, url=None):
+    """The trail through resolved ``items``, ready to render.
+
+    It leads to the active link, or to the link with ``url`` when the page itself is not in the menu.
+    Add the steps below that link as ``extra``: labels, or ``Breadcrumb`` objects for linked ones.
+    The last step is marked as the current page.
+    """
+    if url is None:
+        trail = _trail(items, lambda item: item.active)
+    else:
+        trail = _trail(items, lambda item: _normalize_path(item.url) == _normalize_path(url))
+    steps = [Breadcrumb(item.label, item.url) for item in trail]
+    steps += [step if isinstance(step, Breadcrumb) else Breadcrumb(str(step)) for step in extra]
+    if steps:
+        steps[-1] = replace(steps[-1], current=True)
+    return tuple(steps)
 
 
 class NavigationNode:
@@ -232,6 +273,7 @@ class NavigationMixin:
 
     navigation = None
     navigation_context_name = "navigation"
+    breadcrumbs_context_name = "breadcrumbs"
 
     def get_navigation(self):
         return self.navigation
@@ -242,8 +284,14 @@ class NavigationMixin:
             return ()
         return navigation.resolve(getattr(self, "request", None))
 
+    def get_breadcrumbs(self, items):
+        """Override for a page below a menu entry, such as one record."""
+        return breadcrumbs(items)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         if self.navigation_context_name not in context:
             context[self.navigation_context_name] = self.get_navigation_context()
+        if self.breadcrumbs_context_name not in context:
+            context[self.breadcrumbs_context_name] = self.get_breadcrumbs(context[self.navigation_context_name])
         return context

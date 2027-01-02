@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import invoices
 from .api import CountryRows, CountrySuggestionDetail, CountrySuggestions
 from .forms import CountryTableSelectForm
 from .views import (
@@ -51,6 +52,19 @@ urlpatterns = [
     path("datatable/docs/usage/", DemoTemplateView.as_view(template_name="demo/datatable_usage.html"), name="datatable-usage"),
     path("datatable/docs/implementation/", DemoTemplateView.as_view(template_name="demo/datatable_implementation.html"), name="datatable-implementation"),
     path("patterns/simple-data-page/", DatatableDemo.as_view(template_name="demo/simple_data_page.html"), name="simple-data-page"),
+    path("patterns/parent-child-data-page/", invoices.InvoicePage.as_view(), name="parent-child-data-page"),
+    path("patterns/parent-child-data-page/rows/", invoices.InvoiceApi.as_view(), name="invoice-rows"),
+    path("patterns/parent-child-data-page/create/", invoices.InvoiceCreate.as_view(), name="invoice-create"),
+    path("patterns/parent-child-data-page/<int:pk>/", invoices.InvoiceDetails.as_view(), name="invoice-details"),
+    path("patterns/parent-child-data-page/<int:pk>/sidebar/", invoices.InvoiceRecord.as_view(), name="invoice-sidebar"),
+    path("patterns/parent-child-data-page/<int:pk>/details-tab/", invoices.InvoiceDetailsTab.as_view(), name="invoice-tab-details"),
+    path("patterns/parent-child-data-page/<int:pk>/lines-tab/", invoices.InvoiceLinesTab.as_view(), name="invoice-tab-lines"),
+    path("patterns/parent-child-data-page/<int:pk>/edit/", invoices.InvoiceEdit.as_view(), name="invoice-edit"),
+    path("patterns/parent-child-data-page/<int:pk>/delete/", invoices.InvoiceDelete.as_view(), name="invoice-delete"),
+    path("patterns/parent-child-data-page/<int:pk>/lines/", invoices.InvoiceLineApi.as_view(), name="invoice-line-rows"),
+    path("patterns/parent-child-data-page/<int:pk>/lines/create/", invoices.InvoiceLineCreate.as_view(), name="invoice-line-create"),
+    path("patterns/parent-child-data-page/<int:pk>/lines/<int:line_pk>/edit/", invoices.InvoiceLineEdit.as_view(), name="invoice-line-edit"),
+    path("patterns/parent-child-data-page/<int:pk>/lines/<int:line_pk>/delete/", invoices.InvoiceLineDelete.as_view(), name="invoice-line-delete"),
     path("navigation/", NavigationDemoView.as_view(), name="navigation-demo"),
     path("navigation/docs/usage/", DemoTemplateView.as_view(template_name="demo/navigation_usage.html"), name="navigation-usage"),
     path(

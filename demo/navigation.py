@@ -46,6 +46,7 @@ navigation.add(
         "Patterns",
         [
             NavigationLink("Simple data page", reverse_lazy("simple-data-page"), icon=TABLE),
+            NavigationLink("Parent-child data page", reverse_lazy("parent-child-data-page"), icon=TABS),
         ],
         icon=PATTERNS,
     ),

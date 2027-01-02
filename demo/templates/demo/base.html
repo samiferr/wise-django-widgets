@@ -31,8 +31,10 @@
         {% block content %}{% endblock %}
     </main>
     {% if pages_export and form %}<script src="{% static 'demo/pages.js' %}"></script>{% endif %}
+    {% block scripts %}
     {{ form.media.js }}
     {{ tabs.media.js }}
+    {% endblock %}
     <script src="{% static 'demo/site.js' %}"></script>
 </body>
 </html>

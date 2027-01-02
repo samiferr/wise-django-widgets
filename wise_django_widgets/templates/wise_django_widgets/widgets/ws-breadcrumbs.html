@@ -1,0 +1,9 @@
+{% if breadcrumbs %}
+<nav class="ws-breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+        {% for crumb in breadcrumbs %}
+            <li>{% if crumb.current %}<span aria-current="page">{{ crumb.label }}</span>{% elif crumb.url %}<a href="{{ crumb.url }}">{{ crumb.label }}</a>{% else %}<span>{{ crumb.label }}</span>{% endif %}</li>
+        {% endfor %}
+    </ol>
+</nav>
+{% endif %}

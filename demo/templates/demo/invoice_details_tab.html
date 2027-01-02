@@ -1,0 +1,9 @@
+<div class="ws-demo-record">
+    <dl>
+        <dt>Customer</dt><dd>{{ invoice.customer }}</dd>
+        <dt>Date</dt><dd>{{ invoice.date|date:"Y-m-d" }}</dd>
+        <dt>Status</dt><dd>{{ invoice.status }}</dd>
+        <dt>Lines</dt><dd>{{ invoice.line_count }}</dd>
+        <dt>Total</dt><dd>{{ invoice.total|floatformat:2 }}</dd>
+    </dl>
+</div>

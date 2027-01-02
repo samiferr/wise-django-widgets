@@ -17,5 +17,5 @@
     <p class="ws-datatable__danger" role="alert" x-cloak x-show="saveError" x-text="saveError"></p>
     <div class="ws-datatable__sidebar-content" x-ref="{{ content_ref }}"
          :aria-busy="sidebarLoading || sidebarSaving ? 'true' : 'false'"
-         @click="onSidebarClick($event)" @submit="submitSidebar($event)"></div>
+         @click="onSidebarClick($event)" @submit="submitSidebar($event)" @ws-datatable:saved="onNestedSave()"></div>
 </div>

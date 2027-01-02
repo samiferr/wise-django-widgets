@@ -4,9 +4,10 @@
 
 {% block select_intro %}
 <div class="ws-demo-intro">
-    <p class="ws-demo-kicker"><code>WSAutocompleteTableSelect</code></p>
+    {% include "wise_django_widgets/widgets/ws-breadcrumbs.html" %}
     <h1>Autocomplete table select</h1>
     <p class="ws-demo-lead">Compare country names, flags, ISO codes, and regions in a table. Pick one row to submit its country ID.</p>
+    <p class="ws-demo-kicker"><code>WSAutocompleteTableSelect</code></p>
 </div>
 {% endblock %}
 
