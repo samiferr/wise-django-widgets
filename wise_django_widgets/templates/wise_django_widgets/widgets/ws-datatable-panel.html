@@ -1,8 +1,8 @@
 <div class="ws-datatable__sidebar-body">
     <div class="ws-datatable__sidebar-header">
         <h2 :id="$id('{{ title_id }}')" x-text="sidebarTitle"></h2>
-        <a x-cloak x-show="sidebarPageUrl" :href="sidebarPageUrl">Open full page</a>
-        <button type="button" class="ws-datatable__button" @click="{{ close_expression }}">Close</button>
+        <a class="ws-datatable__icon-button" title="Open full page" x-cloak x-show="sidebarPageUrl" :href="sidebarPageUrl"><svg class="lucide lucide-external-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span class="ws-datatable__visually-hidden">Open full page</span></a>
+        <button type="button" class="ws-datatable__icon-button" aria-label="Close" @click="{{ close_expression }}"><svg class="lucide lucide-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <p class="ws-datatable__progress" role="status" x-cloak x-show="showSidebarLoading">
         <span class="ws-datatable__spinner" aria-hidden="true"></span>{{ widget.loading_message }}
