@@ -1,0 +1,66 @@
+{% extends "demo/base.html" %}
+
+{% block title %}Navigation widget{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro" id="overview">
+    <p class="ws-demo-kicker"><code>Navigation</code></p>
+    <h1>Navigation widget</h1>
+    <p class="ws-demo-lead">Define one tree of links and groups for the project, then render it as a topbar or a sidebar. This demo site uses the topbar template for its own navigation.</p>
+</div>
+
+<div class="ws-demo-nav-previews">
+    <section class="ws-demo-nav-preview ws-demo-nav-preview--topbar" aria-labelledby="topbar-preview-title">
+        <h2 id="topbar-preview-title">Topbar template</h2>
+        <div class="ws-demo-nav-preview-stage">
+            {% include "wise_django_widgets/widgets/ws-navigation-topbar.html" with items=example_navigation navigation_label="Example topbar navigation" %}
+        </div>
+        <p class="ws-demo-nav-preview-caption">Use <code>ws-navigation-topbar.html</code> for a horizontal menu. Groups open as dropdowns.</p>
+    </section>
+
+    <section class="ws-demo-nav-preview" aria-labelledby="sidebar-preview-title">
+        <h2 id="sidebar-preview-title">Sidebar template</h2>
+        <div class="ws-demo-nav-preview-stage ws-demo-nav-preview-stage--sidebar">
+            {% include "wise_django_widgets/widgets/ws-navigation-sidebar.html" with items=example_navigation navigation_label="Example sidebar navigation" %}
+            <p class="ws-demo-nav-preview-body">Page content</p>
+        </div>
+        <p class="ws-demo-nav-preview-caption">Use <code>ws-navigation-sidebar.html</code> for grouped sections in a side column.</p>
+    </section>
+</div>
+
+<div class="ws-demo-nav-notes">
+    <div>
+        <h2>One shared tree</h2>
+        <p>Build the tree once at the project level and import it wherever it is needed.</p>
+    </div>
+    <div>
+        <h2>Registered nodes</h2>
+        <p>Add links and groups statically or at runtime. The tree is the single source of truth.</p>
+    </div>
+    <div>
+        <h2>View mixin</h2>
+        <p>Add <code>NavigationMixin</code> to a view to resolve the tree into template context.</p>
+    </div>
+</div>
+
+<article class="ws-demo-guide ws-demo-nav-setup">
+    <section>
+        <h2>Define the tree</h2>
+        <pre><code>from django.utils.safestring import mark_safe
+from wise_django_widgets.navigation import Navigation, NavigationGroup, NavigationLink
+
+HOUSE_ICON = mark_safe('&lt;svg class="lucide lucide-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"&gt;&lt;path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/&gt;&lt;path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/&gt;&lt;/svg&gt;')  # from lucide.dev
+
+navigation = Navigation([
+    NavigationLink("Overview", "/", icon=HOUSE_ICON),
+    NavigationGroup("Projects", [
+        NavigationLink("Current project", "/projects/current/"),
+        NavigationLink("Archived", "/projects/archived/", permissions="projects.view_archived"),
+    ]),
+])</code></pre>
+        <p>Add <code>NavigationMixin</code> to your views, or to a base view, and render <code>ws-navigation-topbar.html</code> or <code>ws-navigation-sidebar.html</code> with <code>items=navigation</code>.</p>
+    </section>
+</article>
+
+<div class="ws-demo-next"><a href="{% url 'navigation-usage' %}">Use the navigation widget {% include "demo/icons/arrow-right.html" %}</a></div>
+{% endblock %}

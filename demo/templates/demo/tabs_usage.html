@@ -1,0 +1,47 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How to use the tabs widget{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>Tabs</code></p>
+    <h1>Use the tabs widget</h1>
+    <p class="ws-demo-lead">Give each tab a view that returns an HTML fragment. The widget fetches it into the tab's panel.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Write the fragment views</h2>
+        <p>A fragment is a template without <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>. A whole page, such as a login page reached by a redirect, shows an error with a retry button.</p>
+<pre><code># views.py
+class ProjectOverview(TemplateView):
+    template_name = "projects/_overview.html"</code></pre>
+    </section>
+    <section>
+        <h2>Build the tabs</h2>
+<pre><code>from wise_django_widgets.tabs import Tab, Tabs
+
+class ProjectPage(TemplateView):
+    template_name = "projects/page.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["tabs"] = Tabs([
+            Tab("Overview", url_name="project-overview"),
+            Tab("Activity", url_name="project-activity"),
+        ], label="Project")
+        return context</code></pre>
+        <p>Use <code>url</code> or <code>url_name</code> (with <code>args</code> and <code>kwargs</code>). Each tab takes its <code>id</code> from the label; pass <code>id</code> for translated or non-Latin labels. Give each set on a page its own <code>name</code>.</p>
+        <p><code>Tabs</code> also accepts <code>active</code>, <code>cache</code>, <code>loading_delay</code> (milliseconds), <code>loading_message</code>, <code>error_message</code> and <code>retry_label</code>.</p>
+    </section>
+    <section>
+        <h2>Render it</h2>
+<pre><code>{% verbatim %}{{ tabs.media.css }}   &lt;!-- in the head --&gt;
+{{ tabs }}
+{{ tabs.media.js }}    &lt;!-- before &lt;/body&gt; --&gt;{% endverbatim %}</code></pre>
+        <p>Alpine components in a fragment start when it is inserted. <code>&lt;script&gt;</code> tags in a fragment do not run. The panel sends a <code>ws-tabs:loaded</code> event that bubbles, with the tab id in <code>detail.id</code>.</p>
+    </section>
+</article>
+
+<div class="ws-demo-next"><a href="{% url 'tabs-demo' %}">Back to the tabs demo {% include "demo/icons/arrow-right.html" %}</a></div>
+{% endblock %}

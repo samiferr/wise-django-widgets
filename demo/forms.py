@@ -67,11 +67,12 @@ class CountryDatatableForm(forms.Form):
             page_size=20,
             placeholder="Search countries and territories",
             columns=[
+                {"key": "id", "label": "ID", "format": "id"},
                 ("name", "Country"),
                 {"key": "code", "label": "ISO code", "format": "code"},
                 ("region", "Region"),
             ],
-            ordering="name",
+            ordering="-id",
             filters=_country_row_filters,
             detail_url=reverse_lazy("datatable-country-details", args=[0]),
             edit_url=reverse_lazy("datatable-country-edit", args=[0]),

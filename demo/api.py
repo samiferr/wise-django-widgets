@@ -43,8 +43,8 @@ class StableCountryOrdering(OrderingFilter):
 
 class CountryRows(CountrySuggestions):
     filter_backends = [SearchFilter, StableCountryOrdering]
-    ordering_fields = ["name", "code", "region"]
-    ordering = ["name"]
+    ordering_fields = ["id", "name", "code", "region"]
+    ordering = ["-id"]
 
     def get_queryset(self):
         rows = super().get_queryset()

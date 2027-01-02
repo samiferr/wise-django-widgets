@@ -6,8 +6,11 @@ import django
 from django.core.management import call_command
 from django.http import HttpRequest
 from django.template.loader import render_to_string
+from django.test import RequestFactory
 from django.test.utils import override_settings
 from django.urls import get_script_prefix, resolve, reverse, set_script_prefix
+
+from .navigation import example_navigation, navigation
 
 
 PAGES = {
@@ -23,6 +26,12 @@ PAGES = {
     "datatable-demo": "demo/datatable.html",
     "datatable-usage": "demo/datatable_usage.html",
     "datatable-implementation": "demo/datatable_implementation.html",
+    "simple-data-page": "demo/simple_data_page.html",
+    "navigation-demo": "demo/navigation.html",
+    "navigation-usage": "demo/navigation_usage.html",
+    "navigation-implementation": "demo/navigation_implementation.html",
+    "tabs-demo": "demo/tabs.html",
+    "tabs-usage": "demo/tabs_usage.html",
 }
 
 
@@ -33,7 +42,10 @@ def render_page(output, base_path, route, template, context, args=None):
     request.resolver_match = resolve(request.path_info)
     target = output / request.path_info.lstrip("/") / "index.html"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_to_string(template, context, request=request), encoding="utf-8")
+    page_context = {**context, "navigation": navigation.resolve(request)}
+    if route == "navigation-demo":
+        page_context["example_navigation"] = example_navigation.resolve(request)
+    target.write_text(render_to_string(template, page_context, request=request), encoding="utf-8")
 
 
 def export_pages(output, base_path):
@@ -41,6 +53,7 @@ def export_pages(output, base_path):
 
     from .api import CountrySerializer, CountrySuggestions
     from .forms import CountryDatatableForm, CountryForm, CountryRecordForm, CountrySelectForm, CountryTableSelectForm
+    from .views import TabsCountries, TabsOverview, TabsRegions, demo_tabs
 
     base_path = "/" + base_path.strip("/") if base_path.strip("/") else ""
     sample_url = f"{base_path}/api/countries.json"
@@ -52,6 +65,7 @@ def export_pages(output, base_path):
         "autocomplete-select-demo": (CountrySelectForm, "demo/pages_select_widget.html"),
         "autocomplete-table-select-demo": (CountryTableSelectForm, "demo/pages_table_select_widget.html"),
         "datatable-demo": (CountryDatatableForm, "demo/pages_datatable_widget.html"),
+        "simple-data-page": (CountryDatatableForm, "demo/pages_datatable_widget.html"),
     }
     forms = {}
     for route, (form_class, widget_template) in form_configs.items():
@@ -65,10 +79,11 @@ def export_pages(output, base_path):
         ":aria-invalid": "requiredError ? 'true' : null",
         "aria-describedby": "ws-pages-form-error",
     })
-    datatable = forms["datatable-demo"].fields["country"].widget
-    datatable.edit_url = None
-    datatable.delete_url = None
-    datatable.create_url = None
+    for route in ("datatable-demo", "simple-data-page"):
+        datatable = forms[route].fields["country"].widget
+        datatable.edit_url = None
+        datatable.delete_url = None
+        datatable.create_url = None
 
     previous_prefix = get_script_prefix()
     try:
@@ -83,7 +98,16 @@ def export_pages(output, base_path):
             }))
             context = {"pages_export": True, "sample_url": sample_url}
             for route, template in PAGES.items():
-                render_page(output, base_path, route, template, {**context, "form": forms.get(route)})
+                page = {**context, "form": forms.get(route)}
+                if route == "tabs-demo":
+                    page["tabs"] = demo_tabs()
+                render_page(output, base_path, route, template, page)
+
+            for view, route in ((TabsOverview, "tabs-overview"), (TabsRegions, "tabs-regions"), (TabsCountries, "tabs-countries")):
+                request = RequestFactory().get(reverse(route))
+                target = output / reverse(route).removeprefix(base_path).lstrip("/") / "index.html"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(view.as_view()(request).render().content)
 
             render_page(output, base_path, "datatable-country-create-dialog", "demo/datatable_edit_sidebar.html",
                         {**context, "form": CountryRecordForm()})

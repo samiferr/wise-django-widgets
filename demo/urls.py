@@ -1,39 +1,68 @@
 from django.urls import path
-from django.views.generic import TemplateView
 
 from .api import CountryRows, CountrySuggestionDetail, CountrySuggestions
 from .forms import CountryTableSelectForm
-from .views import CountryCreate, CountryCreateDialog, CountryDelete, CountryDeleteSidebar, CountryDetails, CountryEdit, CountryEditSidebar, CountrySidebar, autocomplete_demo, autocomplete_select_demo, datatable_demo
+from .views import (
+    AutocompleteDemo,
+    AutocompleteSelectDemo,
+    CountryCreate,
+    CountryCreateDialog,
+    CountryDelete,
+    CountryDeleteSidebar,
+    CountryDetails,
+    CountryEdit,
+    CountryEditSidebar,
+    CountrySidebar,
+    DatatableDemo,
+    DemoTemplateView,
+    NavigationDemoView,
+    TabsCountries,
+    TabsDemoView,
+    TabsOverview,
+    TabsRegions,
+)
 
 
 urlpatterns = [
-    path("", autocomplete_demo, name="autocomplete-demo"),
-    path("docs/usage/", TemplateView.as_view(template_name="demo/usage.html"), name="autocomplete-usage"),
-    path("docs/implementation/", TemplateView.as_view(template_name="demo/implementation.html"), name="autocomplete-implementation"),
-    path("select/", autocomplete_select_demo, name="autocomplete-select-demo"),
-    path("select/docs/usage/", TemplateView.as_view(template_name="demo/select_usage.html"), name="autocomplete-select-usage"),
-    path("select/docs/implementation/", TemplateView.as_view(template_name="demo/select_implementation.html"), name="autocomplete-select-implementation"),
+    path("", AutocompleteDemo.as_view(), name="autocomplete-demo"),
+    path("docs/usage/", DemoTemplateView.as_view(template_name="demo/usage.html"), name="autocomplete-usage"),
+    path("docs/implementation/", DemoTemplateView.as_view(template_name="demo/implementation.html"), name="autocomplete-implementation"),
+    path("select/", AutocompleteSelectDemo.as_view(), name="autocomplete-select-demo"),
+    path("select/docs/usage/", DemoTemplateView.as_view(template_name="demo/select_usage.html"), name="autocomplete-select-usage"),
+    path("select/docs/implementation/", DemoTemplateView.as_view(template_name="demo/select_implementation.html"), name="autocomplete-select-implementation"),
     path(
         "table-select/",
-        autocomplete_select_demo,
-        {"form_class": CountryTableSelectForm, "template_name": "demo/autocomplete_table_select.html"},
+        AutocompleteSelectDemo.as_view(form_class=CountryTableSelectForm, template_name="demo/autocomplete_table_select.html"),
         name="autocomplete-table-select-demo",
     ),
     path(
         "table-select/docs/usage/",
-        TemplateView.as_view(template_name="demo/table_select_usage.html"),
+        DemoTemplateView.as_view(template_name="demo/table_select_usage.html"),
         name="autocomplete-table-select-usage",
     ),
     path(
         "table-select/docs/implementation/",
-        TemplateView.as_view(template_name="demo/table_select_implementation.html"),
+        DemoTemplateView.as_view(template_name="demo/table_select_implementation.html"),
         name="autocomplete-table-select-implementation",
     ),
     path("api/countries/", CountrySuggestions.as_view(), name="country-suggestions"),
     path("api/countries/<int:pk>/", CountrySuggestionDetail.as_view(), name="country-suggestion-detail"),
-    path("datatable/", datatable_demo, name="datatable-demo"),
-    path("datatable/docs/usage/", TemplateView.as_view(template_name="demo/datatable_usage.html"), name="datatable-usage"),
-    path("datatable/docs/implementation/", TemplateView.as_view(template_name="demo/datatable_implementation.html"), name="datatable-implementation"),
+    path("datatable/", DatatableDemo.as_view(), name="datatable-demo"),
+    path("datatable/docs/usage/", DemoTemplateView.as_view(template_name="demo/datatable_usage.html"), name="datatable-usage"),
+    path("datatable/docs/implementation/", DemoTemplateView.as_view(template_name="demo/datatable_implementation.html"), name="datatable-implementation"),
+    path("patterns/simple-data-page/", DatatableDemo.as_view(template_name="demo/simple_data_page.html"), name="simple-data-page"),
+    path("navigation/", NavigationDemoView.as_view(), name="navigation-demo"),
+    path("navigation/docs/usage/", DemoTemplateView.as_view(template_name="demo/navigation_usage.html"), name="navigation-usage"),
+    path(
+        "navigation/docs/implementation/",
+        DemoTemplateView.as_view(template_name="demo/navigation_implementation.html"),
+        name="navigation-implementation",
+    ),
+    path("tabs/", TabsDemoView.as_view(), name="tabs-demo"),
+    path("tabs/docs/usage/", DemoTemplateView.as_view(template_name="demo/tabs_usage.html"), name="tabs-usage"),
+    path("tabs/overview/", TabsOverview.as_view(), name="tabs-overview"),
+    path("tabs/regions/", TabsRegions.as_view(), name="tabs-regions"),
+    path("tabs/countries/", TabsCountries.as_view(), name="tabs-countries"),
     path("datatable/countries/create/", CountryCreate.as_view(), name="datatable-country-create"),
     path("datatable/countries/create/dialog/", CountryCreateDialog.as_view(), name="datatable-country-create-dialog"),
     path("datatable/countries/<int:pk>/", CountryDetails.as_view(), name="datatable-country-details"),

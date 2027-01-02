@@ -20,8 +20,9 @@ document.addEventListener('alpine:init', () => {
             });
             const ordering = url.searchParams.get('ordering') || '';
             const key = ordering.replace(/^-/, '');
+            const direction = ordering.startsWith('-') ? -1 : 1;
+            if (key === 'id') matches.sort((left, right) => direction * (left.id - right.id));
             if (['name', 'code', 'region'].includes(key)) {
-                const direction = ordering.startsWith('-') ? -1 : 1;
                 matches.sort((left, right) => direction * left[key].localeCompare(right[key], 'en') || left.id - right.id);
             }
             const page = Number(url.searchParams.get('page')) || 1;

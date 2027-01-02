@@ -111,6 +111,51 @@
     font-family: var(--ws-font-mono);
 }
 
+.ws-demo-overlay-scrollbar {
+    scrollbar-width: none;
+}
+
+.ws-demo-overlay-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.ws-demo-scrollbar {
+    position: fixed;
+    z-index: 30;
+    inset-block: 0;
+    inset-inline-end: 0.125rem;
+    width: 0.75rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 150ms ease;
+}
+
+.ws-demo-scrollbar--visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.ws-demo-scrollbar__thumb {
+    position: absolute;
+    inset-inline: 0.125rem;
+    top: 0;
+    border-radius: 999px;
+    background: var(--ws-text);
+    opacity: 0.35;
+    cursor: grab;
+    touch-action: none;
+    transition: opacity 150ms ease;
+}
+
+.ws-demo-scrollbar__thumb:hover,
+.ws-demo-scrollbar--dragging .ws-demo-scrollbar__thumb {
+    opacity: 0.55;
+}
+
+.ws-demo-scrollbar--dragging .ws-demo-scrollbar__thumb {
+    cursor: grabbing;
+}
+
 .ws-demo-skip {
     position: absolute;
     z-index: 20;
@@ -137,8 +182,33 @@
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    min-height: 3.5rem;
-    padding: 0.5rem 1rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+}
+
+.ws-demo-header .ws-navigation--topbar,
+.ws-demo-nav-preview .ws-navigation--topbar {
+    --ws-navigation-surface: var(--ws-topbar);
+    --ws-navigation-text: var(--ws-on-topbar);
+    --ws-navigation-muted: var(--ws-on-topbar);
+    --ws-navigation-border: rgb(255 255 255 / 20%);
+    --ws-navigation-hover: rgb(255 255 255 / 14%);
+    --ws-navigation-active: rgb(255 255 255 / 22%);
+    --ws-navigation-accent: var(--ws-on-topbar);
+    flex: 1;
+    padding-inline: 0;
+    border-bottom: 0;
+}
+
+.ws-demo-header .ws-navigation--topbar > .ws-navigation__list {
+    justify-content: flex-end;
+}
+
+/* The menu is at the end of the bar, so dropdowns open towards the start. */
+@media (min-width: 48.01rem) {
+    .ws-demo-header .ws-navigation--topbar > .ws-navigation__list > .ws-navigation__item > .ws-navigation__dropdown > .ws-navigation__submenu {
+        inset-inline: auto 0;
+    }
 }
 
 .ws-demo-header :focus-visible {
@@ -150,19 +220,15 @@
     align-items: center;
     gap: 0.5rem;
     color: inherit;
-    font-weight: 600;
+    font-size: 1.25rem;
     text-decoration: none;
 }
 
 .ws-demo-brand-mark {
-    display: grid;
-    flex: 0 0 1.5rem;
+    flex: none;
+    width: 0.1875rem;
     height: 1.5rem;
-    place-items: center;
-    background: var(--ws-on-topbar);
-    color: var(--ws-topbar);
-    font-size: 0.875rem;
-    line-height: 1;
+    background: currentColor;
 }
 
 .ws-demo-site .ws-demo-api-link {
@@ -179,63 +245,10 @@
     text-decoration: underline;
 }
 
-.ws-demo-layout {
-    display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
-    min-height: calc(100vh - 3.5rem);
-}
-
-.ws-demo-navigation {
-    position: sticky;
-    top: 3.5rem;
-    align-self: start;
-    height: calc(100vh - 3.5rem);
-    overflow-y: auto;
-    padding: 1rem 0;
-    border-inline-end: 1px solid var(--ws-divider);
-    background: var(--ws-panel);
-}
-
-.ws-demo-nav-label {
-    margin: 0 1rem 0.25rem;
-    color: var(--ws-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.ws-demo-navigation a + .ws-demo-nav-label {
-    margin-top: 1rem;
-}
-
-.ws-demo-navigation a {
-    display: block;
-    padding-block: 0.5rem;
-    padding-inline: 2rem 1rem;
-    border-inline-start: 3px solid transparent;
-    color: var(--ws-text);
-    font-size: 0.875rem;
-    text-decoration: none;
-}
-
-.ws-demo-navigation a:hover {
-    background: var(--ws-hover);
-}
-
-.ws-demo-navigation [aria-current="page"] {
-    border-inline-start-color: var(--ws-text);
-    background: var(--ws-active);
-    font-weight: 600;
-}
-
-.ws-demo-navigation a:focus-visible {
-    outline-offset: -3px;
-}
-
 .ws-demo-content {
     width: 100%;
-    max-width: 68rem;
+    max-width: 1440px;
+    margin-inline: auto;
     padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem) 3rem;
 }
 
@@ -283,7 +296,7 @@
 }
 
 .ws-demo-notes {
-    border: 1px solid var(--ws-divider);
+    /*border: 1px solid var(--ws-divider);*/
 }
 
 .ws-demo-card-header,
@@ -540,8 +553,95 @@ p.ws-demo-errors,
     text-align: start;
 }
 
+.ws-demo-nav-previews {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.ws-demo-nav-preview {
+    position: relative;
+    z-index: 1;
+    border: 1px solid var(--ws-divider);
+    background: var(--ws-panel);
+}
+
+.ws-demo-nav-preview--topbar {
+    z-index: 2;
+}
+
+.ws-demo-nav-preview h2 {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--ws-divider);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ws-demo-nav-preview-stage .ws-navigation--topbar {
+    border-bottom: 0;
+}
+
+.ws-demo-nav-preview-stage--sidebar {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-height: 15rem;
+}
+
+.ws-demo-nav-preview-stage--sidebar .ws-navigation--sidebar {
+    min-width: 0;
+    border-inline-end: 1px solid var(--ws-divider);
+    background: transparent;
+}
+
+.ws-demo-nav-preview-body {
+    margin: 0;
+    padding: 1rem;
+    color: var(--ws-muted);
+}
+
+.ws-demo-nav-preview-caption {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--ws-divider);
+    color: var(--ws-muted);
+    font-size: 0.8125rem;
+}
+
+.ws-demo-nav-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.ws-demo-nav-notes > div {
+    padding: 1rem;
+    border: 1px solid var(--ws-divider);
+    background: var(--ws-panel);
+}
+
+.ws-demo-nav-notes h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ws-demo-nav-notes p {
+    margin: 0;
+    color: var(--ws-muted);
+    font-size: 0.875rem;
+}
+
+.ws-demo-nav-setup {
+    margin-top: 2rem;
+}
+
 @media (max-width: 65rem) {
     .ws-demo-example {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ws-demo-nav-notes {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -551,32 +651,114 @@ p.ws-demo-errors,
 }
 
 @media (max-width: 48rem) {
-    .ws-demo-layout {
-        display: block;
+    /* An open menu sits in the page flow here, so the header must scroll with it. */
+    .ws-demo-header {
+        position: static;
     }
 
-    .ws-demo-navigation {
-        position: static;
-        display: flex;
+    .ws-demo-header-inner {
         flex-wrap: wrap;
-        gap: 0.25rem;
-        height: auto;
-        padding: 0.25rem 0.5rem;
+        padding-block-start: 0.5rem;
+    }
+
+    .ws-demo-header .ws-navigation--topbar {
+        order: 1;
+        flex-basis: 100%;
+    }
+
+    .ws-demo-header .ws-navigation--topbar > .ws-navigation__list {
+        justify-content: flex-start;
+    }
+
+    .ws-demo-header .ws-demo-api-link {
+        margin-inline-start: auto;
+    }
+
+    .ws-demo-nav-preview-stage--sidebar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ws-demo-nav-preview-stage--sidebar .ws-navigation--sidebar {
         border-inline-end: 0;
         border-bottom: 1px solid var(--ws-divider);
-    }
-
-    .ws-demo-navigation a {
-        padding-inline: 0.75rem;
-    }
-
-    .ws-demo-nav-label {
-        display: none;
     }
 }
 
 @media (max-width: 30rem) {
     .ws-demo-notes dl {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Lucide arrows in links and buttons. */
+:is(.ws-demo-next, .ws-demo-api-link, .ws-demo-submit, main p, main a) > .lucide {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+}
+
+/* Pages whose datatable takes the rest of the window. */
+.ws-demo-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+}
+
+.ws-demo-fill .ws-demo-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    max-width: none;
+    padding-block-end: 1rem;
+}
+
+.ws-demo-fill :is(.ws-demo-datatable, .ws-datatable, .ws-datatable__frame) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* Keeps a few rows in view on short screens; the page scrolls instead. */
+.ws-demo-fill .ws-datatable__frame {
+    min-height: 16rem;
+}
+
+.ws-demo-fill .ws-datatable__viewport {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+}
+
+/* A compact heading leaves more of the window to the table. */
+.ws-demo-fill .ws-demo-content {
+    padding-block: 0.75rem;
+}
+
+.ws-demo-fill .ws-demo-intro {
+    margin-bottom: 0.5rem;
+}
+
+.ws-demo-fill .ws-demo-intro h1 {
+    font-size: 1.5rem;
+}
+
+.ws-demo-fill .ws-demo-datatable {
+    padding-block: 0.75rem;
+}
+
+/* Too short to fit it all: the page scrolls and the table keeps a fixed height. */
+@media (max-height: 34rem) {
+    .ws-demo-fill {
+        height: auto;
+    }
+
+    .ws-demo-fill .ws-datatable__viewport {
+        flex: none;
+        height: 16rem;
     }
 }

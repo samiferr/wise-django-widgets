@@ -6,49 +6,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Autocomplete{% endblock %} | Wise Django Widgets</title>
     {{ form.media.css }}
+    {% if navigation and not form %}
+        <link rel="stylesheet" href="{% static 'wise_django_widgets/css/ws-base.min.css' %}">
+    {% endif %}
     <link rel="stylesheet" href="{% static 'demo/site.css' %}">
 </head>
-<body class="ws-demo-site">
+<body class="ws-demo-site{% block body_class %}{% endblock %}">
     <a class="ws-demo-skip" href="#content">Skip to content</a>
     <header class="ws-demo-header">
         <div class="ws-demo-header-inner">
             <a class="ws-demo-brand" href="{% url 'autocomplete-demo' %}">
-                <span class="ws-demo-brand-mark" aria-hidden="true">W</span>
+                <span class="ws-demo-brand-mark" aria-hidden="true"></span>
                 Wise Django Widgets
             </a>
+            {% include "wise_django_widgets/widgets/ws-navigation-topbar.html" with items=navigation navigation_label="Widget documentation" only %}
             {% if pages_export %}
-                <a class="ws-demo-api-link" href="{{ sample_url }}">Country data <span aria-hidden="true">↗</span></a>
+                <a class="ws-demo-api-link" href="{{ sample_url }}">Country data {% include "demo/icons/arrow-up-right.html" %}</a>
             {% else %}
-                <a class="ws-demo-api-link" href="{% url 'country-suggestions' %}?page_size=8&amp;format=json">Suggestions API <span aria-hidden="true">↗</span></a>
+                <a class="ws-demo-api-link" href="{% url 'country-suggestions' %}?page_size=8&amp;format=json">Suggestions API {% include "demo/icons/arrow-up-right.html" %}</a>
             {% endif %}
         </div>
     </header>
-    {% with route=request.resolver_match.url_name %}
-        <div class="ws-demo-layout">
-            <nav class="ws-demo-navigation" aria-label="Widget documentation">
-                <p class="ws-demo-nav-label">Autocomplete input</p>
-                <a href="{% url 'autocomplete-demo' %}" {% if route == 'autocomplete-demo' %}aria-current="page"{% endif %}>Live demo</a>
-                <a href="{% url 'autocomplete-usage' %}" {% if route == 'autocomplete-usage' %}aria-current="page"{% endif %}>How to use it</a>
-                <a href="{% url 'autocomplete-implementation' %}" {% if route == 'autocomplete-implementation' %}aria-current="page"{% endif %}>How it works</a>
-                <p class="ws-demo-nav-label">Autocomplete select</p>
-                <a href="{% url 'autocomplete-select-demo' %}" {% if route == 'autocomplete-select-demo' %}aria-current="page"{% endif %}>Select demo</a>
-                <a href="{% url 'autocomplete-select-usage' %}" {% if route == 'autocomplete-select-usage' %}aria-current="page"{% endif %}>Use the select</a>
-                <a href="{% url 'autocomplete-select-implementation' %}" {% if route == 'autocomplete-select-implementation' %}aria-current="page"{% endif %}>Select implementation</a>
-                <p class="ws-demo-nav-label">Autocomplete table select</p>
-                <a href="{% url 'autocomplete-table-select-demo' %}" {% if route == 'autocomplete-table-select-demo' %}aria-current="page"{% endif %}>Table select demo</a>
-                <a href="{% url 'autocomplete-table-select-usage' %}" {% if route == 'autocomplete-table-select-usage' %}aria-current="page"{% endif %}>Use the table select</a>
-                <a href="{% url 'autocomplete-table-select-implementation' %}" {% if route == 'autocomplete-table-select-implementation' %}aria-current="page"{% endif %}>Table select implementation</a>
-                <p class="ws-demo-nav-label">Datatable</p>
-                <a href="{% url 'datatable-demo' %}" {% if route == 'datatable-demo' %}aria-current="page"{% endif %}>Datatable demo</a>
-                <a href="{% url 'datatable-usage' %}" {% if route == 'datatable-usage' %}aria-current="page"{% endif %}>Use the datatable</a>
-                <a href="{% url 'datatable-implementation' %}" {% if route == 'datatable-implementation' %}aria-current="page"{% endif %}>Datatable implementation</a>
-            </nav>
-            <main class="ws-demo-content" id="content">
-                {% block content %}{% endblock %}
-            </main>
-        </div>
-    {% endwith %}
+    <main class="ws-demo-content" id="content">
+        {% block content %}{% endblock %}
+    </main>
     {% if pages_export and form %}<script src="{% static 'demo/pages.js' %}"></script>{% endif %}
     {{ form.media.js }}
+    {{ tabs.media.js }}
+    <script src="{% static 'demo/site.js' %}"></script>
 </body>
 </html>

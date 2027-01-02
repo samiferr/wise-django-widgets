@@ -53,9 +53,9 @@ urlpatterns = [
 ]</code></pre>
         <p>The widget sends <code>search</code>, <code>page</code>, and <code>page_size</code>. The supplied paginator defaults to 20 and caps requests at 50. Return DRF’s <code>results</code> array and a <code>next</code> URL or <code>null</code>. The optional <code>code</code> and <code>region</code> display beside the label. Set <code>flag_url</code> to an image URL to show a flag, as the demo does.</p>
         {% if pages_export %}
-            <p><a href="{{ sample_url }}">See the exported suggestions <span aria-hidden="true">↗</span></a></p>
+            <p><a href="{{ sample_url }}">See the exported suggestions {% include "demo/icons/arrow-up-right.html" %}</a></p>
         {% else %}
-            <p><a href="{% url 'country-suggestions' %}?search=Japan&amp;format=json">See a sample response <span aria-hidden="true">↗</span></a></p>
+            <p><a href="{% url 'country-suggestions' %}?search=Japan&amp;format=json">See a sample response {% include "demo/icons/arrow-up-right.html" %}</a></p>
         {% endif %}
     </section>
 
@@ -116,5 +116,5 @@ class CountryForm(forms.Form):
         <p>To theme the widget, set CSS custom properties such as <code>--ws-autocomplete-accent</code> and <code>--ws-autocomplete-panel-height</code> on <code>.ws-autocomplete-input</code>.</p>
     </section>
 </article>
-<div class="ws-demo-next"><a href="{% url 'autocomplete-implementation' %}">See how the widget works <span aria-hidden="true">→</span></a></div>
+<div class="ws-demo-next"><a href="{% url 'autocomplete-implementation' %}">See how the widget works {% include "demo/icons/arrow-right.html" %}</a></div>
 {% endblock %}

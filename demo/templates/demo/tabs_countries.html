@@ -1,0 +1,4 @@
+<h2>First countries by name</h2>
+<ol>
+    {% for country in countries %}<li>{{ country.name }} <code>{{ country.code }}</code></li>{% endfor %}
+</ol>

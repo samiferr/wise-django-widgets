@@ -1,0 +1,121 @@
+{% extends "demo/base.html" %}
+
+{% block title %}How the navigation widget works{% endblock %}
+
+{% block content %}
+<div class="ws-demo-intro">
+    <p class="ws-demo-kicker"><code>Navigation</code></p>
+    <h1>How the navigation widget works</h1>
+    <p class="ws-demo-lead">The tree stores links and groups. Each request resolves a fresh tuple of renderable items, and the default templates turn those items into a topbar or a sidebar.</p>
+</div>
+
+<article class="ws-demo-guide">
+    <section>
+        <h2>Keep the tree separate from presentation</h2>
+        <p><code>NavigationLink</code> and <code>NavigationGroup</code> hold the definition. <code>Navigation</code> is the shared container, and <code>resolve(request)</code> converts every visible node into a frozen <code>NavigationItem</code>. Templates only read the resolved item, so they never need to call Django helpers or inspect permissions.</p>
+        <pre><code>@dataclass(frozen=True)
+class NavigationItem:
+    label: str
+    url: str = ""
+    icon: str = ""
+    active: bool = False
+    css_class: str = ""
+    metadata: dict = field(default_factory=dict)
+    children: tuple = ()
+    is_group: bool = False</code></pre>
+        <p><code>is_link</code> and <code>has_children</code> are properties on the item. A group item has <code>is_group=True</code>, a tuple of child items, and an empty <code>url</code>. The source lives in <code>wise_django_widgets/navigation.py</code>.</p>
+    </section>
+
+    <section>
+        <h2>Resolve visibility, URLs, and active state</h2>
+        <p>Resolution happens per request. A node is first checked with <code>is_visible(request)</code>: a callable <code>visible</code> value is called with the request, then <code>permissions</code> is evaluated as a callable, a single string, or a collection of strings. Django's <code>has_perms</code> is preferred, with <code>has_perm</code> used as a fallback. Missing users and missing permissions hide the node.</p>
+        <p>A visible link resolves its URL first: <code>url_name</code> is passed to <code>reverse()</code> with the stored <code>args</code> and <code>kwargs</code>, while a direct URL is converted to a string. An explicit <code>active</code> boolean or callable wins; otherwise the link compares its path with <code>request.path</code>:</p>
+        <pre><code>def _normalize_path(url):
+    path = urlsplit(str(url)).path
+    if path != "/":
+        path = path.rstrip("/")
+    return path</code></pre>
+        <p>Ignoring the query string and trailing slash keeps a link active for <code>/reports/?page=2</code> and for <code>/reports</code>. Groups resolve their children first, omit hidden or empty groups, and inherit <code>active=True</code> when any child is active unless the group sets its own <code>active</code> value.</p>
+    </section>
+
+    <section>
+        <h2>Snapshot the shared tree on every resolve</h2>
+        <p>The tree is mutable while the application starts or while tests register nodes. <code>resolve()</code> iterates over a tuple copy of the current nodes, and groups snapshot their children the same way. That means adding or removing a node cannot break an iteration already in progress, and each request gets independent resolved items. Resolved metadata is copied as well, so template code cannot mutate the shared node metadata.</p>
+        <pre><code>def resolve(self, request=None):
+    items = []
+    for node in tuple(self.nodes):
+        item = node.resolve(request)
+        if item is not None:
+            items.append(item)
+    return tuple(items)</code></pre>
+        <p>Keep request-specific behavior in callables such as <code>permissions</code>, <code>visible</code>, and <code>active</code> instead of storing request state on a node or on the shared tree.</p>
+    </section>
+
+    <section>
+        <h2>Inject items with the view mixin</h2>
+        <p><code>NavigationMixin</code> works with any class-based view. Its <code>get_context_data()</code> calls <code>super()</code> so other mixins and the view's own context still run, then sets the context key only when the caller has not supplied it.</p>
+        <pre><code>class NavigationMixin:
+    navigation = None
+    navigation_context_name = "navigation"
+
+    def get_navigation_context(self):
+        navigation = self.get_navigation()
+        if navigation is None:
+            return ()
+        return navigation.resolve(getattr(self, "request", None))
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.navigation_context_name not in context:
+            context[self.navigation_context_name] = self.get_navigation_context()
+        return context</code></pre>
+        <p>Override <code>get_navigation()</code> to return a different tree for a view or request. The mixin passes the request from <code>self.request</code>, so active state and permissions reflect the page being rendered.</p>
+    </section>
+
+    <section>
+        <h2>Turn items into templates</h2>
+        {% verbatim %}<pre><code>{% for item in items %}
+    {% if item.is_group %}
+        &lt;details class="ws-navigation__dropdown"&gt;
+            &lt;summary&gt;{{ item.label }}&lt;/summary&gt;
+            &lt;ul&gt;
+                {% for child in item.children %}
+                    {% include "wise_django_widgets/widgets/_ws-navigation-topbar-item.html" with item=child only %}
+                {% endfor %}
+            &lt;/ul&gt;
+        &lt;/details&gt;
+    {% else %}
+        &lt;a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}&gt;{{ item.label }}&lt;/a&gt;
+    {% endif %}
+{% endfor %}</code></pre>{% endverbatim %}
+        <p>The real topbar template and its recursive item partial use this pattern, with <code>&lt;details&gt;</code> for dropdowns and no JavaScript dependency. The sidebar template renders top-level groups as labelled sections and nested groups as indented lists. Active links receive both <code>aria-current="page"</code> and <code>ws-navigation__link--active</code>; an active group gets <code>ws-navigation__item--active</code> or <code>ws-navigation__section--active</code>. Templates escape labels, URLs, and icons normally; resolved metadata is available for custom templates.</p>
+    </section>
+
+    <section>
+        <h2>Style with shared tokens</h2>
+        <p>The navigation CSS lives at the end of <code>ws-base.css</code> and is included in <code>ws-base.min.css</code>. <code>.ws-navigation</code> defines local custom properties that fall back to the existing <code>ws-</code> theme tokens, so a project can override colors on the component without changing every widget.</p>
+        <table>
+            <thead><tr><th scope="col">Property</th><th scope="col">Fallback</th></tr></thead>
+            <tbody>
+                <tr><td><code>--ws-navigation-surface</code></td><td><code>--ws-panel</code></td></tr>
+                <tr><td><code>--ws-navigation-text</code></td><td><code>--ws-text</code></td></tr>
+                <tr><td><code>--ws-navigation-muted</code></td><td><code>--ws-muted</code></td></tr>
+                <tr><td><code>--ws-navigation-border</code></td><td><code>--ws-border</code></td></tr>
+                <tr><td><code>--ws-navigation-divider</code></td><td><code>--ws-divider</code></td></tr>
+                <tr><td><code>--ws-navigation-hover</code></td><td><code>--ws-hover</code></td></tr>
+                <tr><td><code>--ws-navigation-active</code></td><td><code>--ws-active</code></td></tr>
+                <tr><td><code>--ws-navigation-accent</code></td><td><code>--ws-focus</code></td></tr>
+            </tbody>
+        </table>
+        <p>The topbar lays out a flex row, positions dropdown submenus absolutely, and switches submenus to static flow on narrow screens. The sidebar sets a minimum width, adds section headings, and indents nested sublists. To use a different design, override the templates or write your own markup against the resolved items.</p>
+    </section>
+
+    <section>
+        <h2>Wire the demo and static export</h2>
+        <p>The demo defines one tree in <code>demo/navigation.py</code> and shares it through <code>demo/views.py</code>. Page views inherit <code>DemoTemplateView</code> or <code>FormDemoView</code>, which include <code>NavigationMixin</code>, and the base template includes the sidebar widget for every page.</p>
+        {% verbatim %}<pre><code>{% include "wise_django_widgets/widgets/ws-navigation-sidebar.html" with items=navigation navigation_label="Widget documentation" only %}</code></pre>{% endverbatim %}
+        <p>The navigation demo page also resolves a small standalone tree for its topbar and sidebar previews. When <code>demo/export_pages.py</code> renders the static site, it creates an <code>HttpRequest</code> for each route, resolves the shared tree against it, and passes the result into the template so <code>reverse_lazy()</code> URLs and active states match the exported base path.</p>
+    </section>
+</article>
+<div class="ws-demo-next"><a href="{% url 'navigation-usage' %}">Back to the navigation guide {% include "demo/icons/arrow-right.html" %}</a></div>
+{% endblock %}

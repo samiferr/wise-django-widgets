@@ -82,7 +82,16 @@ document.addEventListener('alpine:init', () => {
             clearTimeout(this.toastTimer);
             this.toast = this.successMessage;
             this.successMessage = '';
-            this.toastTimer = setTimeout(() => { this.toast = ''; }, 4000);
+            this.startToastTimer();
+        },
+
+        holdToast() {
+            clearTimeout(this.toastTimer);
+        },
+
+        startToastTimer() {
+            clearTimeout(this.toastTimer);
+            this.toastTimer = setTimeout(() => { this.toast = ''; }, 5000);
         },
 
         refresh(delay = 0) {
@@ -152,8 +161,10 @@ document.addEventListener('alpine:init', () => {
                 let url = this.firstUrl();
                 let rows = [];
                 let count;
-                let extraPages = 3; // An edited row may have moved down the sort order.
-                const missing = () => target.kind === 'edit' && !rows.some(row => String(row.id) === target.id);
+                // An edited row may have moved down the sort order, and a new one can be anywhere in it.
+                let extraPages = { edit: 3, create: 25 }[target.kind] ?? 0;
+                const missing = () => target.id != null && extraPages > 0 && !rows.some(row => String(row.id) === target.id);
+                let loaded; // The rows that were showing before, in case a new record is filtered out.
                 do {
                     const page = await this.requestPage(url, controller.signal);
                     if (controller.signal.aborted) return;
@@ -161,7 +172,11 @@ document.addEventListener('alpine:init', () => {
                     rows = [...rows, ...page.results];
                     count = page.count;
                     url = page.next;
-                } while (url && (rows.length < target.length || (missing() && extraPages > 0)));
+                    if (rows.length >= target.length) loaded ??= { rows, url };
+                } while (url && (rows.length < target.length || missing()));
+                if (target.kind === 'create' && loaded && !rows.some(row => String(row.id) === target.id)) {
+                    ({ rows, url } = loaded);
+                }
                 this.items = rows;
                 this.count = count ?? rows.length;
                 this.nextUrl = url ? new URL(url, window.location.href).href : null;
@@ -187,8 +202,14 @@ document.addEventListener('alpine:init', () => {
         },
 
         focusRow({ kind, id, index, nextId }) {
-            // A new record has no row to return to. The closed dialog gives the focus back to its button.
-            if (kind === 'create') return;
+            // A new record is marked and shown. The closed dialog gives the focus back to its button.
+            if (kind === 'create') {
+                const added = [...this.$refs.scroll.querySelectorAll('tbody tr')].find(tr => tr.dataset.rowId === id);
+                if (!added) return;
+                this.activeRowId = id;
+                added.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                return;
+            }
 
             // Leave the focus alone if the user has since moved elsewhere.
             const active = document.activeElement;
@@ -199,7 +220,7 @@ document.addEventListener('alpine:init', () => {
             const nearest = this.items[Math.min(index, this.items.length - 1)];
             const rowId = has(wanted) ? wanted : String(nearest?.id);
             const row = [...this.$refs.scroll.querySelectorAll('tbody tr')].find(tr => tr.dataset.rowId === rowId);
-            const link = row?.querySelector(`[data-action="${kind}"]`) ?? row?.querySelector('a');
+            const link = row?.querySelector('.ws-datatable__menu-button');
             if (!link) {
                 this.$refs.scroll.focus();
                 return;
@@ -245,13 +266,6 @@ document.addEventListener('alpine:init', () => {
             return null;
         },
 
-        sortIndicator(key) {
-            const direction = this.sortDirection(key);
-            if (direction === 'ascending') return '▲';
-            if (direction === 'descending') return '▼';
-            return '↕';
-        },
-
         get filterFields() {
             return [...this.$refs.filters.querySelectorAll('[data-filter-key]')];
         },
@@ -295,6 +309,27 @@ document.addEventListener('alpine:init', () => {
                 : { dialog: this.$refs.sidebar, content: this.$refs.sidebarContent };
         },
 
+        // The menu floats above the table, so that the scrolling frame cannot clip it.
+        placeRowMenu(menu) {
+            const button = menu.previousElementSibling.getBoundingClientRect();
+            const below = button.bottom + 4;
+            const top = below + menu.offsetHeight > window.innerHeight - 8 ? button.top - menu.offsetHeight - 4 : below;
+            const left = Math.min(button.left, window.innerWidth - menu.offsetWidth - 8);
+            menu.style.top = `${Math.max(8, top)}px`;
+            menu.style.left = `${Math.max(8, left)}px`;
+        },
+
+        placeRowMenus() {
+            this.$refs.scroll?.querySelectorAll('.ws-datatable__menu:popover-open').forEach(menu => this.placeRowMenu(menu));
+        },
+
+        // Focus moves to the button first, so a closing dialog has somewhere visible to return it.
+        closeRowMenu(link) {
+            const menu = link.closest('.ws-datatable__menu');
+            menu.hidePopover();
+            menu.previousElementSibling.focus({ preventScroll: true });
+        },
+
         openSidebar(event, kind, id) {
             // Leave modified clicks to the browser, so a link can open in a new tab or window.
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -306,7 +341,7 @@ document.addEventListener('alpine:init', () => {
             event.preventDefault();
             this.resetSidebar();
             this.toast = '';
-            this.activeRowId = null;
+            this.activeRowId = id == null ? null : String(id);
             this.sidebarKind = kind;
             this.sidebarId = id;
             this.sidebarUrl = id == null ? template : this.actionUrl(template, id);
@@ -400,7 +435,8 @@ document.addEventListener('alpine:init', () => {
                 });
                 if (response.status === 204) {
                     if (version === this.sidebarVersion) dialog.close();
-                    this.pendingReload = this.reloadTarget(kind, id);
+                    // The server names a new record in this header, so that its row can be shown.
+                    this.pendingReload = this.reloadTarget(kind, kind === 'create' ? response.headers.get('X-Record-Id') : id);
                     const { savedMessage, deletedMessage, createdMessage } = this.$root.dataset;
                     this.successMessage = { create: createdMessage, delete: deletedMessage }[kind] ?? savedMessage;
                     this.reload();

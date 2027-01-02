@@ -75,7 +75,7 @@ class CountryTableForm(forms.Form):
             <thead><tr><th scope="col">Dictionary key</th><th scope="col">Effect</th></tr></thead>
             <tbody>
                 <tr><td><code>key</code>, <code>label</code></td><td>The field to read and the header text.</td></tr>
-                <tr><td><code>format</code></td><td><code>code</code>, <code>badge</code>, <code>uppercase</code>, or <code>lowercase</code>.</td></tr>
+                <tr><td><code>format</code></td><td><code>code</code>, <code>id</code> (muted, with a <code>#</code> prefix), <code>badge</code>, <code>uppercase</code>, or <code>lowercase</code>.</td></tr>
                 <tr><td><code>align</code></td><td><code>left</code>, <code>center</code>, or <code>right</code>.</td></tr>
                 <tr><td><code>width</code>, <code>css_class</code></td><td>A CSS width for the header, and a class for the header and cells.</td></tr>
                 <tr><td><code>orderable</code></td><td><code>False</code> shows the header without sorting.</td></tr>
@@ -243,6 +243,7 @@ class CountryCreateDialog(CreateView):
                 <tr><td>GET: <code>200</code> with a fragment</td><td>Shows it.</td></tr>
                 <tr><td>GET: any error, or a whole HTML document</td><td>Shows an error with <strong>Retry</strong>.</td></tr>
                 <tr><td>POST: <code>204</code></td><td>Closes and reloads the table.</td></tr>
+                <tr><td>POST: <code>X-Record-Id</code> header</td><td>Optional, on a create response. Marks the new row and scrolls to it.</td></tr>
                 <tr><td>POST: <code>200</code> or <code>422</code> with a fragment</td><td>Replaces the content, to show validation errors.</td></tr>
                 <tr><td>POST: anything else</td><td>Keeps what the user typed and asks them to try again.</td></tr>
             </tbody>
@@ -264,7 +265,7 @@ class CountryCreateDialog(CreateView):
                 <tr><td><code>orderable</code></td><td><code>True</code></td><td>Sort by clicking headers.</td></tr>
                 <tr><td><code>searchable</code></td><td><code>True</code></td><td>Show the search box.</td></tr>
                 <tr><td><code>placeholder</code></td><td><code>Search...</code></td><td>Search box hint.</td></tr>
-                <tr><td><code>infinite_scroll</code></td><td><code>True</code></td><td>Load more while scrolling. <strong>Load more</strong> stays available either way.</td></tr>
+                <tr><td><code>infinite_scroll</code></td><td><code>True</code></td><td>Load the next page while scrolling. When off, a <strong>Load more</strong> button is shown.</td></tr>
                 <tr><td><code>filters</code></td><td><code>None</code></td><td>Filter definitions. <code>filterable=False</code> hides them.</td></tr>
                 <tr><td><code>detail_url</code>, <code>edit_url</code>, <code>delete_url</code></td><td><code>None</code></td><td>Full pages for row actions.</td></tr>
                 <tr><td><code>detail_sidebar_url</code>, <code>edit_sidebar_url</code>, <code>delete_sidebar_url</code></td><td><code>None</code></td><td>Fragments for the sidebar.</td></tr>
@@ -284,5 +285,5 @@ class CountryCreateDialog(CreateView):
         </table>
     </section>
 </article>
-<div class="ws-demo-next"><a href="{% url 'datatable-implementation' %}">See how the datatable works <span aria-hidden="true">→</span></a></div>
+<div class="ws-demo-next"><a href="{% url 'datatable-implementation' %}">See how the datatable works {% include "demo/icons/arrow-right.html" %}</a></div>
 {% endblock %}

@@ -1,0 +1,15 @@
+{% with label=navigation_label|default:"Site navigation" %}
+<nav class="ws-navigation ws-navigation--topbar" aria-label="{{ label }}">
+    <ul class="ws-navigation__list">
+        {% if items %}
+            {% for item in items %}
+                {% include "wise_django_widgets/widgets/_ws-navigation-topbar-item.html" with item=item dropdown_name="ws-navigation-topbar" only %}
+            {% endfor %}
+        {% elif navigation %}
+            {% for item in navigation %}
+                {% include "wise_django_widgets/widgets/_ws-navigation-topbar-item.html" with item=item dropdown_name="ws-navigation-topbar" only %}
+            {% endfor %}
+        {% endif %}
+    </ul>
+</nav>
+{% endwith %}
